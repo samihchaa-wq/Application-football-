@@ -654,29 +654,17 @@ class _MatchNuit extends StatelessWidget {
                 const SizedBox(width: 12),
                 SizedBox(
                   width: 62,
-                  child: Column(
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          m.scoreLabel.replaceFirst('-', ' – '),
-                          style: NuitTexte.grand.enFort.copyWith(
-                            color: _couleurDe(m.result),
-                            height: 28 / 24,
-                          ),
-                        ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      m.scoreLabel.replaceFirst('-', ' – '),
+                      // La couleur dit le résultat ; à l'oral, il faut le mot.
+                      semanticsLabel: '${m.scoreLabel}, ${_motDe(m.result)}',
+                      style: NuitTexte.grand.enFort.copyWith(
+                        color: _couleurDe(m.result),
+                        height: 28 / 24,
                       ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          _motDe(m.result),
-                          style: NuitTexte.petit.copyWith(
-                            color: _couleurDe(m.result),
-                            height: 18 / 15,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ],

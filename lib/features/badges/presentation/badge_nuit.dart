@@ -119,7 +119,7 @@ class GrilleBadgesNuit extends StatelessWidget {
       );
 }
 
-/// Un badge, son nom, et ce qu'il compte.
+/// Un badge et son nom. Ce qu'il compte est déjà écrit dessus.
 class TuileBadgeNuit extends StatelessWidget {
   const TuileBadgeNuit({
     required this.nom,
@@ -148,7 +148,7 @@ class TuileBadgeNuit extends StatelessWidget {
             ? 'Arboré'
             : neuf && b.isNew
                 ? 'Nouveau'
-                : badgeCompteNuit(b.def, annee: b.wonYear),
+                : '',
         styleDit = porte
             ? NuitTexte.petit.copyWith(color: orNuit)
             : neuf && b.isNew

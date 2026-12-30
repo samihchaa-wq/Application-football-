@@ -134,7 +134,9 @@ void main() {
     expect(find.text('Pas classé'), findsNWidgets(2));
     // Gagné 4-0 à l'extérieur : l'équipe qui reçoit d'abord.
     expect(find.text('0 – 4'), findsOneWidget);
-    expect(find.text('Gagné'), findsOneWidget);
+    // Le résultat se lit à la couleur ; seul le lecteur d'écran le dit.
+    expect(find.text('Gagné'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('0-4, Gagné')), findsOneWidget);
     expect(find.text('29 novembre'), findsOneWidget);
     expect(find.text('Championnat, extérieur'), findsWidgets);
     expect(find.text('2 buts'), findsOneWidget);
@@ -252,14 +254,14 @@ void main() {
     );
 
     expect(find.text('Jongle niveau 1'), findsOneWidget);
-    expect(find.text('Jours sur l’appli'), findsOneWidget);
+    expect(find.text('Jours sur l’appli'), findsNothing);
     expect(find.text('Jongle niveau 2'), findsOneWidget);
     expect(find.text('14 sur 20'), findsOneWidget);
 
     // Tous les paliers, sous le même nom.
     await tester.tap(find.text('Jongle niveau 2'));
     await tester.pumpAndSettle();
-    expect(find.text('Jours sur l’appli'), findsNWidgets(2));
+    expect(find.text('Jours sur l’appli'), findsOneWidget);
     expect(find.text('Jongle niveau 4'), findsOneWidget);
   });
 }
