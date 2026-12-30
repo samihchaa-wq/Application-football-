@@ -75,7 +75,7 @@ String badgeCompteNuit(BadgeDef def, {int? annee}) {
   return def.category == 'faits_de_jeu' ? 'En un match' : '';
 }
 
-/// Quatre badges par ligne au téléphone, cinq ou plus dès que la place le permet.
+/// Cinq badges par ligne au téléphone, six ou plus dès que la place le permet.
 class GrilleBadgesNuit extends StatelessWidget {
   const GrilleBadgesNuit(this.tuiles, {super.key});
 
@@ -87,7 +87,7 @@ class GrilleBadgesNuit extends StatelessWidget {
   static const _tuile = 76.0;
 
   static int parLigne(double largeur) =>
-      math.max(4, (largeur + _ecart) ~/ (_tuile + _ecart));
+      math.max(5, (largeur + _ecart) ~/ (_tuile + _ecart));
 
   @override
   Widget build(BuildContext context) => Padding(
