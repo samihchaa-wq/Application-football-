@@ -287,7 +287,67 @@ function lunettes(D, c, branches) {
   }
 }
 
+/* ---------- sans 3D : le même squelette et ses couleurs, rien d'autre */
+export class Silhouette {
+  constructor(D, c) {
+    Object.assign(this, squelette(D));
+    carrure(this, c.corpulence, c.epaules, (mesures(c).ff.cou || 0) * PAS.cou);
+    this.peau = Co.PEAUX[c.peau];
+    this.poil = c.coupe === 'aucune' ? this.peau : Co.CHEVEUX[c.cheveuxC];
+    this.large = 1 + 0.09 * (c.corpulence || 0);
+    this.taille = 1 + (c.taille || 0) * 0.035;
+    /* le visage, puis les cheveux : deux points chacun */
+    this.crane = [
+      [0.07, 0.07],
+      [0.125, 0.062],
+      [0.135, -0.04],
+      [0.19, -0.022],
+    ].map(([y, z]) => new T.Vector3(0, y, z));
+  }
+  habille(t, o = {}) {
+    Object.assign(this, { t, o });
+  }
+  pose(S) {
+    S.places();
+  }
+  clin() {}
+  fini() {
+    this.g.removeFromParent();
+  }
+  /* J : ses articulations ; m : leurs orientations. Rend les membres : deux bouts, épaisseur, couleur */
+  traits(J, m) {
+    const { t, o, peau, large: l } = this,
+      [b, j] = o.survet || [0, 0],
+      mi = (a, b, k) => J[a].clone().lerp(J[b], k),
+      [menton, front, nuque, haut] = this.crane.map((v) => v.clone().applyQuaternion(m.tete).add(J.tete)),
+      L = [
+        [mi('cuisseG', 'cuisseD', 0.1), mi('cuisseG', 'cuisseD', 0.9), 0.27 * l, t.s1],
+        [mi('bassin', 'buste', 0.35), mi('buste', 'cou', 0.45), 0.31 * l, o.chasuble || t.m1],
+        [J.cou, menton, 0.11, peau],
+        [menton, front, 0.2, peau],
+        [nuque, haut, 0.215, o.casquette || this.poil],
+      ];
+    for (const c of ['G', 'D']) {
+      const bras = mi('bras' + c, 'avbras' + c, 0.6),
+        cuisse = mi('cuisse' + c, 'tibia' + c, 0.62);
+      L.push(
+        [J['bras' + c], bras, 0.12 * l, t.m1],
+        [bras, J['avbras' + c], 0.085 * l, b ? t.m1 : peau],
+        [J['avbras' + c], J['doigts' + c], 0.075 * l, b ? t.m1 : t.gants || peau],
+        [J['cuisse' + c], cuisse, 0.19 * l, t.s1],
+        [cuisse, J['tibia' + c], 0.13 * l, j ? t.s1 : peau],
+        [J['tibia' + c], J['pied' + c], 0.105 * l, t.c1],
+        [J['pied' + c], J['orteil' + c], 0.1, t.b1],
+      );
+    }
+    return L;
+  }
+}
+
 /* ---------- le joueur affiché */
+function envoie() {
+  if (this.boneTexture) this.boneTexture.needsUpdate = true;
+}
 export class Figurine {
   constructor(D, m) {
     Object.assign(this, squelette(D));
@@ -295,15 +355,15 @@ export class Figurine {
     m.porte++;
     const { c, coul } = m,
       { repos: R } = this;
-    carrure(this, c.corpulence, c.epaules, m.cou);
-    this.g.updateMatrixWorld(true);
     /* la carrure déplace les épaules après coup, comme sur l'avatar complet : le tissu suit */
-    this.sq = new T.Skeleton(this.noms.map((n) => this.os[n]));
-    for (const [i, n] of this.noms.entries()) this.sq.boneInverses[i].makeTranslation(-R[n].x, -R[n].y, -R[n].z);
-    this.T0 = new T.Vector3(...D.os.tete);
+    carrure(this, c.corpulence, c.epaules, m.cou);
+    /* ses os ne sont pas des objets de la scène : pose() écrit elle-même où ils sont (vingt joueurs, vingt-sept os chacun) */
+    this.g.clear();
+    this.sq = new T.Skeleton(this.noms.map(() => null));
+    this.sq.update = envoie;
     this.gt = new T.Group();
-    this.os.tete.add(this.gt);
-    this.gt.position.copy(this.T0).sub(R.tete);
+    this.g.add(this.gt);
+    this.T0 = new T.Vector3(...D.os.tete).sub(R.tete);
     const k = (x) => ({ value: new T.Color().setRGB(...(x || [0, 0, 0])) }),
       oeil = [deroule(0.0487, -0.001, 0.125), deroule(0.0487 + 0.034, 0.0225, 0.115)];
     this.u = {
@@ -333,6 +393,8 @@ export class Figurine {
     };
     this.corps = new T.SkinnedMesh(m.geo, matFigure(this.u, this.noms));
     this.corps.frustumCulled = false;
+    this.corps.boundingSphere = new T.Sphere(new T.Vector3(0, 0.9, 0), 1.2);
+    this.corps.bindMode = T.DetachedBindMode;
     this.g.add(this.corps);
     this.corps.bind(this.sq, new T.Matrix4());
     if (m.brins) {
@@ -369,12 +431,48 @@ export class Figurine {
     u.uSurv.value.fromArray((o.survet || [0, 0]).map(Number));
     if (o.casquette) c('uCas', o.casquette);
     const coach = o.num === 'coach',
-      l = coach ? 0.34 : 0.31;
+      l = coach ? 0.34 : 0.38;
     u.uDos.value.set(coach ? COACH : o.num ? (o.num - 1) % COACH : -1, l, l);
     if (o.num) {
       c('uNumC', o.numC || '#ffffff');
       c('uNumO', o.chasuble || t.m1);
     }
+  }
+  /* la posture S, os par os : où il est, comment il est tourné */
+  pose(S) {
+    const J = S.places(),
+      { noms, repos } = this,
+      b = this.sq.boneMatrices;
+    for (let i = 0, o = 0; i < noms.length; i++, o += 16) {
+      const n = noms[i],
+        { x, y, z, w } = S.m[n],
+        j = J[n],
+        r = repos[n],
+        a0 = 1 - 2 * (y * y + z * z),
+        a1 = 2 * (x * y + z * w),
+        a2 = 2 * (x * z - y * w),
+        b0 = 2 * (x * y - z * w),
+        b1 = 1 - 2 * (x * x + z * z),
+        b2 = 2 * (y * z + x * w),
+        c0 = 2 * (x * z + y * w),
+        c1 = 2 * (y * z - x * w),
+        c2 = 1 - 2 * (x * x + y * y);
+      b[o] = a0;
+      b[o + 1] = a1;
+      b[o + 2] = a2;
+      b[o + 4] = b0;
+      b[o + 5] = b1;
+      b[o + 6] = b2;
+      b[o + 8] = c0;
+      b[o + 9] = c1;
+      b[o + 10] = c2;
+      b[o + 12] = j.x - a0 * r.x - b0 * r.y - c0 * r.z;
+      b[o + 13] = j.y - a1 * r.x - b1 * r.y - c1 * r.z;
+      b[o + 14] = j.z - a2 * r.x - b2 * r.y - c2 * r.z;
+      b[o + 15] = 1;
+    }
+    this.gt.quaternion.copy(S.m.tete);
+    this.gt.position.copy(this.T0).applyQuaternion(S.m.tete).add(J.tete);
   }
   clin(oui) {
     this.u.uClin.value = +oui;

@@ -30,6 +30,8 @@ function image(){const p=c.txt.p;if(gele>1)c.txt.p=0;try{c.draw()}catch(e){panne
 function run(){if(!c)return;if(gele){image();return}if(PF.still){pose();return}if(!raf&&montre()){last=performance.now();suite()}}
 /* l'appareil demande moins d'animations : on montre directement la fin de chaque mouvement */
 function pose(){if(!c)return;try{for(let i=0;i<420;i++)c.step(1/60);c.draw()}catch(e){panne(e)}}
+/* les corps se chargent un par un : sans animation, chacun redemande une image en arrivant */
+let bientot=0;PF.arrivee=()=>{if(PF.still&&!bientot)bientot=setTimeout(()=>{bientot=0;run()},60)};
 function arret(){cancelAnimationFrame(raf);clearTimeout(garde);raf=0}
 function panne(e){console.warn('pelouse',e);arret();c=null;if(hote)hote.replaceChildren();if(surPanne)surPanne(String(e&&e.message||e))}
 function revient(){if(c&&montre()){c.recale();run()}}
@@ -40,35 +42,32 @@ function bulle(){qui=document.createElement('div');qui.setAttribute('aria-hidden
   qui.style.cssText='position:absolute;left:0;top:0;opacity:0;transition:opacity .18s;font:600 15px/20px "Sofia Sans Condensed",sans-serif;color:#fff;white-space:nowrap;padding:3px 10px;border-radius:13px;background:#0b0f14;pointer-events:none';
   qui.innerHTML='<span></span><i style="position:absolute;top:100%;margin:-1px 0 0 -6px;border:6px solid transparent;border-top-color:#0b0f14;border-bottom:0"></i>';hote.append(qui)}
 function vise(x,y){
-  let m=null,d=1e9;for(const j of[...c.j,c.co]){if(!j||j.sort||j.w&&c.t<j.w)continue;const h=1.5*c.Tj*(j.gr||1),[a,b]=c.S(j.x,j.y,h*.5),k=c.V.pxm.x,l=Math.max(0,Math.abs(y-b)-h*.30*k),q=Math.hypot(x-a,l);if(q<Math.max(22,.36*c.Tj*k)&&q<d){d=q;m=j}}
+  let m=null,d=1e9;for(const j of[...c.j,c.co]){if(!j||j.sort||!j.pret||c.t<j.w)continue;const h=1.5*c.Tj*(j.gr||1),[a,b]=c.S(j.x,j.y,h*.5),k=c.V.pxm.x,l=Math.max(0,Math.abs(y-b)-h*.30*k),q=Math.hypot(x-a,l);if(q<Math.max(22,.36*c.Tj*k)&&q<d){d=q;m=j}}
   return m}
 function nommer(j){
   const la=j&&!(nomme&&nomme.j===j);nomme=null;if(!qui)return;if(!la){qui.style.opacity=0;return}
-  nomme={j,fin:performance.now()+2600};qui.firstChild.textContent=j===c.co?(E.coach||'Coach'):j.nom;if(!PF.still&&j.s.step)j.s.x=.8;suit();qui.style.opacity=1;
+  nomme={j,fin:performance.now()+2600};qui.firstChild.textContent=j===c.co?(E.coach||'Coach'):j.nom;if(!PF.still)j.s.x=.8;suit();qui.style.opacity=1;
   if(PF.still){c.draw();setTimeout(()=>{if(nomme&&nomme.j===j)nommer(null)},2600)}}
 function suit(){
   if(!nomme)return;const{j,fin}=nomme;if(j.sort||j===c.co&&!c.cp||performance.now()>fin){nommer(null);return}
-  const[x,y]=c.S(j.x,j.y,1.86*c.Tj*(j.gr||1)),w=qui.offsetWidth/2+8,X=clamp(x,w,c.W-w);
+  const[x,y]=c.S(j.x,j.y,1.66*c.Tj*(j.gr||1)),w=qui.offsetWidth/2+8,X=clamp(x,w,c.W-w);
   qui.style.translate=`calc(${X}px - 50%) calc(${Math.max(y,36)}px - 100% - 3px)`;qui.lastChild.style.left=`calc(50% + ${clamp(x-X,22-w,w-22)}px)`}
 
-/* --- les joueurs : une place par convoqué, les autres au bord, en chasuble --- */
+/* --- les joueurs : une place par convoqué, les autres au bord, en chasuble. Chacun porte l'avatar qu'il a choisi --- */
 const T=PF.terrain;
-/* seul un joueur qui n'est pas sur la liste d'attente prend une place qui se libère */
-T.entre=function(){for(;;){const p=this.ordre.find(q=>!q.q),i=this.file.findIndex(j=>!j.att);if(!p||i<0)return;this.prend(this.file.splice(i,1)[0],p)}};
 const hache=s=>{let h=7;for(const x of s)h=(h*31+x.charCodeAt(0))>>>0;return h};
-const kits={},tenue=k=>{const q=JSON.stringify(k);return kits[q]||(kits[q]={j:PF.tenue(k.j[0],k.j[1],k.j[2]||0),g:PF.tenue(k.g[0],k.g[1],k.g[2]||0,1)})};
+const kits={},tenue=k=>{const q=JSON.stringify(k);return kits[q]||(kits[q]=k)};
 const PIEDS=['#ffd23c','#ffffff','#ff7a2e','#5cc8ff','#1d2622'];
-const traits=(q,i)=>{const h=hache(q.id);return{pid:q.id,nom:q.nom,peau:q.peau,ch:q.ch,cf:q.cf,ba:q.ba,niv:q.niv||0,num:q.gb?1:(h%29)+2,gb:!!q.gb,cap:false,...PF.silhouette(q,.96+(h>>>5)%9*.01),traits:PF.traitsVisage(q.traits),sh:PIEDS[(h>>>9)%5],att:!!q.att,toi:q.toi?1:0,ten:q.gb?c.kit.g:c.kit.j}};
+const traits=q=>{const h=hache(q.id);return{pid:q.id,nom:q.nom,avatar:q.avatar,niv:q.niv||0,num:q.gb?1:(h%29)+2,gb:!!q.gb,sh:PIEDS[(h>>>9)%5],att:!!q.att,toi:q.toi?1:0,ten:q.gb?c.kit.g:c.kit.j}};
 function joueurs(L,vite){
   const la=new Map(c.nous().filter(j=>j.pid).map(j=>[j.pid,j])),veut=new Set(L.map(q=>q.id));
   for(const j of c.nous())if(!j.pid||!veut.has(j.pid)){if(c.moi===j)c.moi=null;c.sortir(j)}
   let n=0;
   for(const q of L){
     const j=la.get(q.id),t=traits(q);
-    if(!j){
-      const o=c.ordre;if(t.att)c.ordre=[];const w=vite?.15+.05*n:.05*n,x=c.arrive(w,null,t);c.ordre=o;x.ten=t.ten;if(t.toi)c.moi=x;n++;continue}
+    if(!j){const x=c.arrive(.05*n+++(vite?.15:0),null,t);if(t.toi)c.moi=x;continue}
     const avant=j.att;if(j.gb===t.gb)delete t.ten;Object.assign(j,t);if(t.toi)c.moi=j;
-    if(t.att&&!avant&&j.role==='rond'){if(j.p){j.p.q=null;j.p=null}c.auBord(j);if(c.b.chez===j||c.b.vers===j)c.relance(j)}
+    if(t.att&&!avant&&j.role==='rond'){if(j.p){j.p.q=null;j.p=null}c.auBord(j)}
   }
   c.entre()}
 
@@ -85,8 +84,7 @@ function applique(e,doux){
   if(c.cle!==cle){
     const memeMatch=was&&was.match===e.match;
     if(doux&&memeMatch&&e.scene==='cercle'&&was.scene==='vide'&&was.trace&&c.traceur){c.traceur.vite=1;c.arcT=1}
-    const n=c.mode==='cercle'?c.nous().filter(j=>!j.toi).length:0;
-    c.cle=cle;c.scene(e.scene,{trait:e.trait===undefined?1:e.trait,trace:e.trace,tond:e.tond,large:e.large,eau:e.eau,places:e.places,coach:!!e.coach,n,plus:c.moi?1:0,balle:e.scene==='vide'?0:1});
+    c.cle=cle;c.scene(e.scene,{trait:e.trait===undefined?1:e.trait,trace:e.trace,tond:e.tond,large:e.large,eau:e.eau,places:e.places,coach:!!e.coach,balle:e.scene==='vide'?0:1});
   }
   if(e.scene==='cercle'){c.cp=!!e.coach;joueurs(e.joueurs||[],!doux)}
   /* un but pendant qu'on regarde : le ballon quitte le cercle et frappe le score */
@@ -98,32 +96,17 @@ function applique(e,doux){
   if(e.charge){const boucle=()=>{if(!E||!E.charge)return;c.traitS.set(0);c.traitS.t=1;c.dans(2.6,boucle)};if(!was||!was.charge)boucle()}
   c.mes=.9}
 
-/* « Mon avatar » : lui seul, vu comme sur l'accueil. La vue ne suit pas sa taille : on la voit changer */
-const vueSolo=c=>{const z=c.zone,t=c.taille(),p=z.h/(2.65*t);return{x:0,z:-9.15,pxm:p,ya:0,f:2400*c.W/390,cy:z.y+z.h-.42*t*p}};
-/* une fois sur trois, le ballon perdu file hors du cadre (demandé par Samih) : il sort le chercher, puis revient à sa place en jonglant, un peu à chaque touche */
-function cadrer(){
-  c.vue=()=>vueSolo(c);
-  c.perd=function(j){T.perd.call(this,j);if(Math.random()<.34)this.b.vx*=2.3};
-  c.lance=function(j,d,n,meme,...o){T.lance.call(this,j,d,n,meme,...o);if(!meme)return;
-    const b=this.b,a=j.appel,[x,y]=this.xy(j.p),dx=x-a.x,dy=y-a.y,l=Math.hypot(dx,dy);if(l<.01)return;
-    const k=Math.min(1,Math.max(.25,.16*this.Tj/l));a.x+=dx*k;a.y+=dy*k;b.x1+=dx*k;b.y1+=dy*k;j.ox=j.oy=0}}
-/* il est déjà là, le ballon devant lui : ni entrée en courant, ni caméra qui descend */
-function seul(){const j=c.moi;for(const k in c.V)c.V[k].set(c.V[k].t);if(!j)return;
-  c.faceLocale();[j.x,j.y]=c.xy(j.p);j.w=0;j.arr=1;j.d=Math.PI/2;Object.assign(c.b,{x:j.x,y:j.y+1.7,z:0,m:'sol',pret:c.t+.3})}
-
 function monter(){
   arret();mesure0();nomme=null;
   hote.replaceChildren();const e=E;E=null;
   c=Object.create(T);c.W=e.w;c.H=e.h;c.kit=tenue(e.kit);cadre(e);
   c.cv=PF.trois.monter(c);c.cv.style.cssText=`position:absolute;left:0;top:0;width:100%;height:${c.H}px;display:block;pointer-events:none`;hote.append(c.cv);bulle();
-  if(e.solo)cadrer();
   c.mount();
   c.surBut=n=>{const q=E,b=q&&q.but||{};c.txt.n=[n?'But !':'But adverse','',b.dit||''];c.dans(n?2.9:2.2,()=>{enBut=0;textes()});if(n)c.confettis(110)};
   c.apres=()=>{suit();c.tourT=E.scene==='horloge'?Math.min(1,Math.floor(chrono()/60)*60/(E.duree||5400)):0;c.chronoTxt=E.hb==='chrono'?mm():''};
   applique(e,false);c.monteCam();c.tjS.set(c.taille());
   /* les lignes se tracent à l'ouverture, sauf pendant un match : elles sont déjà peintes */
-  if(E.solo)seul();
-  else if(E.scene!=='horloge'){const t=c.traitS.t;c.traitS.set(0);c.traitS.t=t}
+  if(E.scene!=='horloge'){const t=c.traitS.t;c.traitS.set(0);c.traitS.t=t}
   c.step(1/60);c.draw();run()}
 PF.rejouer=()=>{if(hote&&E)try{monter()}catch(e){panne(e)}};
 

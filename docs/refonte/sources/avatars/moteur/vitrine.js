@@ -363,7 +363,7 @@ export class Vitrine {
     const { S, av, plateau, vie, a, b } = this,
       e = vie.avance(dt),
       t = this.calme() ? 0 : this.t;
-    poseVie(S, { genre: 'ballon', c: -1, t, r: 0, regard: [0, 0] });
+    poseVie(S, { c: -1, t, r: 0, regard: [0, 0] });
     S.m.cou.copy(eu(0.006 * Math.sin(t * 1.45), 0, 0));
     S.m.tete.copy(eu(0.004 * Math.sin(t * 1.45 + 0.5), 0.01 * Math.sin(t * 0.33), 0.006 * Math.sin(t * 0.27)));
     S.pose();

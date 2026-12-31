@@ -131,6 +131,16 @@ class ClubKit {
       );
 }
 
+/// Un maillot tel que le reçoivent les dessins en 3D : ses deux couleurs, puis
+/// le rang de son motif.
+extension MaillotDessine on ClubKit {
+  List<Object> versDessin({required bool gardien}) => [
+        colorToHex(gardien ? goalkeeperBody : body).toLowerCase(),
+        colorToHex(gardien ? goalkeeperTrim : trim).toLowerCase(),
+        (gardien ? goalkeeperPattern : pattern).index,
+      ];
+}
+
 /// « Color(0xFFAA0000) » → « #AA0000 ».
 String colorToHex(Color color) {
   final rgb = color.toARGB32() & 0xFFFFFF;

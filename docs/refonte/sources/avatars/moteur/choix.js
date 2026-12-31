@@ -71,7 +71,23 @@ const clarte = (h) => {
     return x > y ? x / y : y / x;
   },
   fonce = (h, k) => '#' + new T.Color(h).multiplyScalar(k).getHexString(),
+  /* la première de ces couleurs qui ne se confond pas avec h */ loin = (h, L) =>
+    L.find((q) => {
+      const a = new T.Color(h),
+        b = new T.Color(q);
+      return Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b) > 0.42;
+    }) || L[L.length - 1],
   /* uni, rayures, cerceaux, écharpe */ MOTIFS = [0, 1, 2, 4];
+/* le numéro se lit toujours : la garniture, ou du noir, ou du blanc. La chasuble se distingue du maillot qu'elle cache */
+export const numero = ([corps, garniture]) =>
+    contraste(corps, garniture) > 2.8 ? garniture : clarte(corps) > 0.36 ? '#14211a' : '#ffffff',
+  chasuble = ([corps]) => loin(corps, ['#ff7a00', '#eaff3d']);
+/* le survêtement du coach : foncé ; ses épaules, sa bande et sa casquette prennent une couleur du maillot du match */
+export function survet([corps, garniture]) {
+  const f = '#27324a',
+    d = [corps, garniture].find((h) => contraste(h, f) > 1.9) || '#ffffff';
+  return { m1: f, m2: f, col: d, s1: f, s2: d, c1: f, c2: d, b1: '#1d2622', motif: 0 };
+}
 export function tenue([corps, garniture, motif = 0], o = {}) {
   const short = contraste(corps, garniture) > 1.5 ? garniture : fonce(corps, 0.45);
   return {

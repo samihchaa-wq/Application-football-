@@ -5,25 +5,22 @@ import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/logging/app_logger.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/avatar/domain/avatar.dart';
-import 'package:petit_filet/features/avatar/domain/avatar_ancien.dart';
 import 'package:petit_filet/features/avatar/presentation/visage_dessin_stub.dart'
     if (dart.library.js_interop) 'package:petit_filet/features/avatar/presentation/visage_dessin_web.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 
-/// Le joueur en pied ou en gros plan, sans fond.
+/// Le visage de l'avatar, en image fixe et sans fond.
 class VisageAvatar extends StatefulWidget {
   const VisageAvatar({
     required this.avatar,
     required this.hauteur,
     this.gardien = false,
-    this.entier = false,
     super.key,
   });
 
   final Avatar avatar;
   final double hauteur;
   final bool gardien;
-  final bool entier;
 
   @override
   State<VisageAvatar> createState() => _VisageAvatarState();
@@ -41,19 +38,12 @@ class _VisageAvatarState extends State<VisageAvatar> {
   String? _cle;
 
   void _dessine() {
-    final kit = JerseyOption.france.kit;
-    final g = widget.gardien;
-    final traits = {
-      ...ancienDessin(widget.avatar),
-      'm': colorToHex(g ? kit.goalkeeperBody : kit.body).toLowerCase(),
-      'f': colorToHex(g ? kit.goalkeeperTrim : kit.trim).toLowerCase(),
-      'p': (g ? kit.goalkeeperPattern : kit.pattern).index,
-      if (g) 'gb': 1,
-      if (widget.entier) 'entier': true,
-    };
-    final h = widget.hauteur;
+    final avatar = widget.avatar.versDessin();
+    final gardien = widget.gardien;
+    final kit = JerseyOption.france.kit.versDessin(gardien: gardien);
     final finesse = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 3.0);
-    final cle = '$h $finesse $traits';
+    final cote = (widget.hauteur * finesse).round();
+    final cle = '$cote $gardien $kit $avatar';
     if (cle == _cle) return;
     _cle = cle;
     if (_faits.containsKey(cle)) {
@@ -65,7 +55,12 @@ class _VisageAvatarState extends State<VisageAvatar> {
       if (!mounted || _cle != cle) return;
       Uint8List? image;
       try {
-        image = await dessineVisage(h, h, finesse, traits);
+        image = await dessineVisage(
+          avatar,
+          kit: kit,
+          gardien: gardien,
+          cote: cote,
+        );
         if (_faits.length > 120) _faits.clear();
         _faits[cle] = image;
       } catch (error, trace) {

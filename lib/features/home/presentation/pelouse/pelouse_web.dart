@@ -17,7 +17,6 @@ class Pelouse extends StatefulWidget {
     required this.zone,
     required this.hauteur,
     required this.controleur,
-    this.repli,
     super.key,
   });
 
@@ -25,9 +24,6 @@ class Pelouse extends StatefulWidget {
   final Rect zone;
   final double hauteur;
   final PelouseControleur controleur;
-
-  /// À la place de la version simple, quand la 3D n'est pas là.
-  final Widget? repli;
 
   @override
   State<Pelouse> createState() => _PelouseState();
@@ -150,7 +146,7 @@ class _PelouseState extends State<Pelouse> {
 
   @override
   Widget build(BuildContext context) => _simple
-      ? widget.repli ?? PelouseSimple(etat: widget.etat, zone: widget.zone)
+      ? PelouseSimple(etat: widget.etat, zone: widget.zone)
       : HtmlElementView.fromTagName(
           tagName: 'div',
           onElementCreated: _creee,

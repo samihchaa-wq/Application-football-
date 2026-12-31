@@ -64,13 +64,7 @@ const outils = path.resolve(process.argv[2]),
 
 /* ce que chacun prend dans three : « T.Xxx » dans les sources */
 const cites = new Set(),
-  sources = [
-    ...fs.readdirSync(moteur).map((f) => path.join(moteur, f)),
-    path.join(racine, 'docs/refonte/sources/1-accueil/scene3d.src.js'),
-    path.join(racine, 'docs/refonte/sources/1-accueil/joueur.src.js'),
-    path.join(racine, 'web/pelouse/pont.js'),
-    path.join(racine, 'web/pelouse/visage.js'),
-  ].filter((f) => fs.existsSync(f));
+  sources = [...fs.readdirSync(moteur).map((f) => path.join(moteur, f)), path.join(racine, 'web/pelouse/scene3d.js')];
 for (const f of sources)
   for (const m of fs.readFileSync(f, 'utf8').matchAll(/\bT\.([A-Z][A-Za-z0-9]+)/g)) cites.add(m[1]);
 const noms = [...cites].sort();

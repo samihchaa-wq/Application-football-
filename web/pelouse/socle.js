@@ -1,6 +1,7 @@
 /* La pelouse de l'accueil : les petits outils partagés par les fichiers de ce dossier.
-   terrain.js : ce que font les joueurs et le ballon ; horloge.js : pendant le match ; scene3d.js : le dessin ;
-   visage.js : le visage d'un avatar ; pont.js : ce que l'appli demande. trois.js : la bibliothèque Three.js (licence MIT). */
+   terrain.js : où va chacun, et ce que montre la pelouse ; horloge.js : pendant le match ; scene3d.js : le dessin ;
+   pont.js : ce que l'appli demande. trois.js : la bibliothèque Three.js (licence MIT).
+   Les joueurs et leurs gestes viennent de web/avatars/equipe.js, fait dans docs/refonte/sources/avatars. */
 (function(){
 const PF=window.PF=window.PF||{};
 /* le dossier de ces fichiers */

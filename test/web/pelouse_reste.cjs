@@ -4,29 +4,10 @@
 // 2. Un ralenti au démarrage de l'appli allégeait le dessin, et il restait flou
 //    ensuite. Il redevient net dès que l'appareil suit.
 // On joue les vrais scripts ; les images arrivent au rythme voulu.
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const lire=f=>fs.readFileSync(path.join(__dirname,'../..',f),'utf8');
-
-function appareil(){
- const x=()=>new Proxy({},{get:(o,k)=>k in o?o[k]:k==='measureText'?()=>({width:40,actualBoundingBoxAscent:20}):()=>({addColorStop(){}}),set:(o,k,v)=>(o[k]=v,true)});
- const toile=()=>{const c=x();return{style:{},setAttribute(){},addEventListener(){},removeEventListener(){},getContext:t=>t==='2d'?c:null}};
- const element=()=>({style:{},isConnected:true,replaceChildren(){},append(){},setAttribute(){},addEventListener(){},firstChild:{},lastChild:{style:{}},offsetWidth:40});
- const document={hidden:false,currentScript:null,fonts:{add(){}},addEventListener(){},createElement:t=>t==='canvas'?toile():element()};
- let images=[],temps=1000;const window={};
- const noms={window,document,devicePixelRatio:3,matchMedia:()=>({matches:false}),console:{warn(...m){throw new Error(m.join(' '))},error(){},log(){}},
-  requestAnimationFrame:f=>images.push(f),cancelAnimationFrame:()=>{images=[]},setTimeout:()=>0,clearTimeout(){},performance:{now:()=>temps},FontFace:class{async load(){return this}}};
- for(const f of['socle','trois','terrain','horloge','scene3d','pont'])
-  new Function(...Object.keys(noms),'PF',lire(`web/pelouse/${f}.js`))(...Object.values(noms),window.PF);
- const PF=window.PF,hote=element(),a={PF};
- const monter=PF.trois.monter;PF.trois.monter=c=>{a.c=c;return monter(c)};
- // rythme : la durée d'une image, fixe ou selon la finesse du dessin
- a.joue=(secondes,rythme=17,vu)=>{for(const fin=temps+secondes*1000;temps<fin;){temps+=typeof rythme==='function'?rythme(PF.trois.niveau):rythme;const l=images;images=[];l.forEach(f=>f(temps));if(vu)vu(a.c)}};
- a.etat=e=>window.PFPelouse.etat(hote,JSON.stringify(e));
- a.ouvre=async e=>{window.PFPelouse.monter(hote,JSON.stringify(e),m=>{throw new Error(m)});await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r))};
- return a}
-
-const kit={j:['#d71932','#ffffff',0],g:['#ffc21f','#1d2622',0]};
-const avant={scene:'vide',trace:.35,match:'m',ha:'Jeudi\n7 janvier',txt:'20h30',hb:'',trait:1,places:16,joueurs:[],coach:null,kit,marche:false,duree:5400,w:370,h:520,zone:[90,260]};
+const assert=require('node:assert/strict');
+const outils=require('./pelouse_outils.cjs');
+const appareil=()=>outils.appareil({finesse:3});
+const avant={...outils.cercle,scene:'vide',trace:.35,ha:'Jeudi\n7 janvier'};
 
 (async()=>{
  // --- le traceur ---
@@ -58,17 +39,14 @@ const avant={scene:'vide',trace:.35,match:'m',ha:'Jeudi\n7 janvier',txt:'20h30',
  // l'économie d'énergie limite à 30 images par seconde : alléger ne change rien, donc on reste net
  a=appareil();await a.ouvre(cercle);a.joue(30,33);assert.equal(niv(),0,'net en économie d\'énergie');
  // Un changement dans Profil se voit sans faire sortir et revenir le joueur.
- const joueur={id:'a',nom:'A',peau:'#dba278',ch:'#3a2417',cf:0,ba:0,niv:3,taille:0,corpulence:4,epaules:1};
- a.etat({...cercle,joueurs:[joueur]});a.joue(5);
- const j=a.c.j.find(q=>q.pid==='a');
- assert.deepEqual([j.gr,j.corpulence,j.epaules,j.niv],[.87,2,0,3]);
- a.etat({...cercle,joueurs:[{...joueur,taille:4,corpulence:0,epaules:2,traits:[3,2,1,0,1,2,3]}]});
- assert.equal(j,a.c.j.find(q=>q.pid==='a'));
- assert.deepEqual([j.gr,j.corpulence,j.epaules,j.niv],[1.065,-2,1,3]);
- assert.deepEqual(j.traits,[3,2,1,0,1,2,3]);
- a.etat({...cercle,joueurs:[{...joueur,taille:2}]});
- assert.equal(j.traits,undefined);
- assert.equal(j.gr,.96+((7*31+97)>>>5)%9*.01);
+ const [joueur]=outils.joueurs(1),grand={...joueur,avatar:{...joueur.avatar,taille:2,coupe:'crete'}};
+ a.etat({...cercle,joueurs:[joueur]});await a.prets();a.joue(5);
+ const j=a.c.j.find(q=>q.pid===joueur.id),corps=()=>a.troupe().A.get(j).f,petit=corps(),taille=j.gr,x=j.x;
+ a.etat({...cercle,joueurs:[grand]});a.image();
+ assert.equal(corps(),petit,'l’ancien reste là pendant que le nouveau se prépare');
+ for(let i=0;i<400&&corps()===petit;i++)await outils.souffle();
+ assert.notEqual(corps(),petit,'il a changé');assert.equal(j,a.c.j.find(q=>q.pid===joueur.id),'c’est le même joueur');
+ a.image();assert(j.gr>taille,'il a grandi');assert(Math.abs(j.x-x)<.5,'sur place');
  a.joue(3);
  console.log('Le traceur suit la semaine ; le dessin redevient net');
 })().catch(e=>{process.exitCode=1;process.stderr.write(String(e&&e.stack||e)+'\n')});

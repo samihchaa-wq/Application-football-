@@ -10,7 +10,7 @@ Object.assign(PF.terrain,{
   c.traceur=null;c.nous().forEach((j,i)=>c.sortir(j,(j.x>=0?1:-1)*(c.demi()+3+i%4),j.y*.7));
   c.moi=null;c.file=[];c.places=[];c.ordre=[];
   if(was!=='horloge'){c.tour=c.fait=0;c.tv=0;b.dep={x:b.x,y:b.y,z:b.z,t:0}}
-  c.arc=1;c.traitS.set(1);c.coupB=null;b.m='horl';b.vers=b.chez=null;c.eau=o.eau||0},
+  c.arc=1;c.traitS.set(1);c.coupB=null;b.m='horl';c.eau=o.eau||0},
 
  /* un point du tour, a compté en tours depuis le haut */
  surTour(a){return[Math.sin(a*TAU)*TOUR,-Math.cos(a*TAU)*TOUR]},

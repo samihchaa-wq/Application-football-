@@ -230,7 +230,7 @@ export const permis = (n, role) =>
   Object.keys(GESTES)
     .filter((k) => GESTES[k][role] && GESTES[k].niv <= n)
     .sort((a, b) => GESTES[b].niv - GESTES[a].niv);
-const LIEU = {
+export const LIEU = {
   pied: [-0.118, 0.352, 0.492],
   interieur: [-0.03, 0.47, 0.43],
   exterieur: [-0.4, 0.47, 0.3],
@@ -309,7 +309,7 @@ const vol = (a, b) => {
   if (TOUR[b] || b === 'aveugle') b = 'pied';
   return (VOL[a] && VOL[a][b]) || 0.7;
 };
-const AMI = {
+export const AMI = {
     tour: 1,
     inverse: 1,
     double: 1,
@@ -355,7 +355,7 @@ export class Jeu {
     this.S2 = new Squelette(S.a);
     this.S3 = new Squelette(S.a);
     this.D = D;
-    this.B = new Banque(D);
+    this.B = o.banque || new Banque(D);
     this.A = new Articule(D);
     this.q = new Float64Array(NQ);
     this.p = new Float64Array(NQ);
@@ -407,8 +407,12 @@ export class Jeu {
     this.puls = [];
     this.fil = null;
     this.ou = [0, 0];
-    this.zero();
-    this.pousse(0.9);
+    /* dans la ronde : le repère où il se tient (ronde.js). Seul, il n'en a pas besoin */ this.but = null;
+    if (o.repere) this.installe(0, o.repere);
+    else {
+      this.zero();
+      this.pousse(0.9);
+    }
   }
   /* ---------- les pas : un pied levé ne retombe jamais tout à fait au même endroit. Quand la passe part, il fait deux petits pas pour se placer sous le ballon ; après son renvoi, il se remet */
   marche(X, de) {
@@ -427,13 +431,18 @@ export class Jeu {
       if (d && v.a < d.b + 0.06) ((d.b = Math.max(d.b, v.b)), (d.k = v.k));
       else W.push({ ...v });
     }
+    /* le ballon revient déjà : pas le temps de ramener ses pieds, il se place tout de suite */
+    for (const L of [P.G, P.D]) {
+      const n = L[L.length - 1];
+      if (n.fin && W.length && n.a > this.t + 0.05 && n.b > W[0].a - 0.65) L.pop();
+    }
     /* les moments où les deux pieds sont au sol */
     let libre = Math.max(P.G[P.G.length - 1].b, P.D[P.D.length - 1].b, this.t);
     const T = [];
     W.forEach((w, i) => {
       const g = w.a - libre;
       {
-        if (!i) this.attend(T, libre + 0.05, w.a, de, w.c);
+        if (!i) this[this.but ? 'vient' : 'attend'](T, libre + 0.05, w.a, de, w.c);
         else if (g > 0.4) this.petits(T, libre + 0.04, w.a - 0.04, aut[w.c]);
       }
       T.push(w);
@@ -446,7 +455,7 @@ export class Jeu {
           l = 0.28 + 0.06 * this.al(),
           a = libre + 0.03 + 0.07 * this.al(),
           v = [this.ou[0] * 0.45 + 0.03 * al(), this.ou[1] * 0.3 + 0.03 * al()];
-        T.push({ c, a, b: a + l, h: 0.032 + 0.014 * this.al(), vers: v });
+        T.push({ c, a, b: a + l, h: 0.032 + 0.014 * this.al(), vers: v, fin: 1 });
         if (this.al() < 0.65)
           T.push({
             c: w.c,
@@ -454,6 +463,7 @@ export class Jeu {
             b: a + 2 * l + 0.06 + 0.03 * this.al(),
             h: 0.028 + 0.014 * this.al(),
             vers: v,
+            fin: 1,
           });
       }
     }
@@ -482,7 +492,7 @@ export class Jeu {
         else if (e > l) x = u.x + l * s;
         z = Math.max(u.z - y, Math.min(u.z + y, z));
       }
-      L.push({ a: w.a, b: w.b, h: w.h || 0, x, z, r: q });
+      L.push({ a: w.a, b: w.b, h: w.h || 0, x, z, r: q, f: w.f || this.but, fin: w.fin });
     }
     for (const c of ['G', 'D']) while (P[c].length > 3 && P[c][1].b < this.t - 4) P[c].shift();
   }
@@ -519,12 +529,15 @@ export class Jeu {
       } else fin = s2;
       T.push({ c: o, a: s2, b: e2, h: h(), vers: v });
     }
-    /* le ballon est loin : il se remet, puis passe son poids d'un pied sur l'autre */
+    this.dansotte(T, a, fin, c);
+  }
+  /* le ballon est loin : il se remet, puis passe son poids d'un pied sur l'autre */
+  dansotte(T, a, fin, c, f) {
     let t = a + 0.04 + 0.1 * this.al(),
       q = c;
     while (t + 0.42 < fin) {
       const l = 0.29 + 0.07 * this.al();
-      T.push({ c: q, a: t, b: t + l, h: 0.022 + 0.016 * this.al() });
+      T.push({ c: q, a: t, b: t + l, h: 0.022 + 0.016 * this.al(), f });
       if (this.al() < 0.88) q = q === 'G' ? 'D' : 'G';
       t += l + 0.12 + 0.34 * this.al();
     }
@@ -557,15 +570,18 @@ export class Jeu {
       u = i && t < n.b ? (t - n.a) / (n.b - n.a) : 1;
     o.u = n.h ? u : 1;
     o.h = n.h;
-    const s = n.h ? soie(0.05, 0.96, u) : u < 0.5 ? 0 : 1;
-    o.x = v.x + (n.x - v.x) * s;
-    o.z = v.z + (n.z - v.z) * s;
-    o.r = v.r + (n.r - v.r) * s;
+    const s = n.h ? soie(0.05, 0.96, u) : u < 0.5 ? 0 : 1,
+      p = this.but ? this.vue(v, c, this.pv) : v,
+      q = this.but ? this.vue(n, c, this.pn) : n;
+    o.x = p.x + (q.x - p.x) * s;
+    o.z = p.z + (q.z - p.z) * s;
+    o.r = p.r + (q.r - p.r) * s;
     return o;
   }
   /* un pied posé ne glisse pas : la jambe se plie juste ce qu'il faut pour qu'il reste à sa place */
   zero() {
-    this.pas = { G: [{ a: -9, b: -9, h: 0, x: 0, z: 0, r: 0 }], D: [{ a: -9, b: -9, h: 0, x: 0, z: 0, r: 0 }] };
+    const p = () => [{ a: -9, b: -9, h: 0, x: 0, z: 0, r: 0, f: this.but }];
+    this.pas = { G: p(), D: p() };
   }
   /* autour du ballon, le corps peut être souple mais pas le pied : il suit au millimètre le chemin calculé */
   exact(c, t) {
@@ -585,6 +601,7 @@ export class Jeu {
   plante(S, t) {
     const [H, K, C, N, u, w, a, q, r, qs, os, pp, ax] = this.k,
       m = S.m;
+    if (this.but) this.repere(t);
     for (const c of ['G', 'D']) {
       let p = 1;
       for (const x of this.L) {
@@ -718,7 +735,11 @@ export class Jeu {
       }
       const e = (l1 * l1 - l2 * l2 + d * d) / (2 * d),
         h = Math.sqrt(Math.max(0, l1 * l1 - e * e));
+      /* le genou garde le sens de son pli, tourné avec la jambe ; jambe presque droite, il regarde devant */
+      a.copy(C).sub(H).normalize();
       w.copy(K).sub(H);
+      w.addScaledVector(a, -w.dot(a)).addScaledVector(ax.set(0, 0, 1).applyQuaternion(m.bassin), 0.012);
+      w.applyQuaternion(q.setFromUnitVectors(a, u));
       w.addScaledVector(u, -w.dot(u)).normalize();
       a.copy(H).addScaledVector(u, e).addScaledVector(w, h);
       q.setFromUnitVectors(w.copy(K).sub(H).normalize(), u.copy(a).sub(H).normalize());
@@ -768,7 +789,8 @@ export class Jeu {
     while (i < L.length - 1 && (s -= P[i]) > 0) i++;
     return L[i];
   }
-  figures() {
+  /* passe : les renvois possibles, quand l'ami est loin */
+  figures(passe) {
     const n = this.niv,
       V = this.veut;
     if (n === 1) return [['pied', 'rv']];
@@ -776,7 +798,7 @@ export class Jeu {
     const max = n,
       R = this.permis('r'),
       Ge = this.permis('g'),
-      Re = this.permis('v'),
+      Re = passe ? this.permis('v').filter(passe) : this.permis('v'),
       neuf = this.montre && !V.g && tient(n, { ...V, g: this.montre }) ? this.montre : null,
       mil = V.g || neuf;
     for (let essai = 1; ; essai++) {
@@ -811,9 +833,11 @@ export class Jeu {
     this.reste = null;
     for (const _ of this.etapes(a));
   }
-  *etapes(attente) {
-    const F = this.figures(),
-      t0 = (this.E.length ? this.E[this.E.length - 1].t : this.t) + attente,
+  /* o : ce que décide la ronde (ronde.js) : {t, k : la première touche, c : de quel côté, de : d'où vient le ballon, vers(geste, côté, t) : où il repart, passe} */
+  *etapes(attente, o) {
+    if (o) this.veut = { r: o.k, g: null, v: null };
+    const F = this.figures(o?.passe),
+      t0 = o ? o.de.t : (this.E.length ? this.E[this.E.length - 1].t : this.t) + attente,
       autre = (c) => (c === 'D' ? 'G' : 'D');
     const bati = (c) => {
       const X = [];
@@ -843,26 +867,28 @@ export class Jeu {
       return X;
     };
     /* les gestes de côté se font du côté qu'on voit, si on le demande */
-    let X = bati(this.al() < 0.6 ? 'D' : 'G');
-    if (this.vu) {
+    let X = bati(o?.c || (this.al() < 0.6 ? 'D' : 'G'));
+    if (this.vu && !o?.c) {
       const n = (Z) => Z.reduce((a, x) => a + (COTE[x.k] ? (x.c === this.vu ? 1 : -1) : 0), 0),
         Y = bati(autre(X[0].c));
       if (n(Y) > n(X)) X = Y;
     }
     if (this.niv === 1) X[0].role = 'v';
-    let t = t0 + (DEPUIS[X[0].k] || 1) * (0.98 + 0.04 * this.al());
-    const de = { ami: 1, t: t0, P: this.ami() };
+    let t = o ? o.t : t0 + (DEPUIS[X[0].k] || 1) * (0.98 + 0.04 * this.al());
+    const de = o ? o.de : { ami: 1, t: t0, P: this.ami() };
     this.E.push(de);
     const U = this.B.U;
     X.forEach((x, i) => {
       if (i) t += vol(X[i - 1].k, x.k) * (0.975 + 0.065 * this.al());
       x.t = t;
       /* combien de temps le geste garde le ballon */ const u =
-          !SIMPLE[x.k] && (U[GESTES[x.k]?.u + '_g'] || U[(GESTES[x.k]?.u || x.k) + '_v'] || U[GESTES[x.k]?.u + '_r']),
+          !SIMPLE[x.k] && [x.role, 'g', 'v', 'r'].map((r) => U[`${GESTES[x.k].u}_${r}`]).find(Boolean),
         l = u ? u.L[u.L.length - 1] : null;
       x.fin = t = l ? t + (l.fin ?? l.t) : t;
     });
-    const fin = { ami: 1, arrive: 1, t: t + (AMI[X[X.length - 1].k] || 1), P: this.ami() };
+    const fin = o
+      ? o.vers(X[X.length - 1].k, X[X.length - 1].c, t)
+      : { ami: 1, arrive: 1, t: t + (AMI[X[X.length - 1].k] || 1), P: this.ami() };
     X.forEach((x, i) => {
       x.pre = X[i - 1] || de;
       x.suit = X[i + 1] || fin;
@@ -884,7 +910,7 @@ export class Jeu {
     this.debut = de.t;
     this.pouls(X, de, fin);
     yield;
-    yield* this.file(fin.t + 1.2);
+    yield* this.file(o ? t + 2.1 : fin.t + 1.2);
     yield;
     /* les vrais points de contact, une fois tout décidé */
     for (const e of this.E)
@@ -1028,7 +1054,7 @@ export class Jeu {
     );
   }
   lieu(e) {
-    if (e.P && e.ami) return e.P.clone();
+    if (e.P && e.ami) return (e.pres || e.P).clone();
     const p = [...LIEU[e.k]];
     if (SIMPLE[e.k]) p[0] -= 0.085 * this.dehors(e);
     return v3(e.c === 'G' ? -p[0] : p[0], p[1], p[2]);
@@ -1042,7 +1068,7 @@ export class Jeu {
   choisit(x) {
     const f = GESTES[x.k],
       s = x.c === 'G' ? -1 : 1,
-      az = (this.az / rad) * s,
+      az = (((x.pre.ami ? x.pre.az : x.suit.az) ?? this.az) / rad) * s,
       dir = (b, w) => {
         const a = Math.max(-1, Math.min(1, az / 45)),
           R = [];
@@ -1485,16 +1511,14 @@ export class Jeu {
     return P.sub(R).applyQuaternion(S.m[os]).add(S.ou(os));
   }
   /* l'épaisseur des cheveux là où le ballon tape : il s'y enfonce de 5 mm, pas plus */
-  coiffe() {
+  coiffe(L = (this.S.a.port.coupe || []).map((o) => o.geometry.attributes.position)) {
     const V = [];
-    for (const o of this.S.a.port.coupe || []) {
-      const p = o.geometry.attributes.position;
+    for (const p of L)
       for (let i = 0; i < p.count; i += 2) {
         const y = p.getY(i),
           z = p.getZ(i);
         if (y > 0.02 && z > -0.1) V.push(p.getX(i), y, z);
       }
-    }
     const f = this.B.U.front_g,
       F = f && f.L[0],
       epais = (n, o) => {
@@ -1562,6 +1586,10 @@ export class Jeu {
       o.tenu = 1;
       return o;
     }
+    return this.vole(a, b, t, o);
+  }
+  /* en l'air entre a et b : la vraie pesanteur, rien d'autre */
+  vole(a, b, t, o) {
     const ta = a.fin || a.t,
       A = a.P1 || a.P,
       d = b.t - ta,
@@ -1653,35 +1681,14 @@ export class Jeu {
     const av = this.bal.i0;
     this.ballon(t, this.bal);
     const e = E[this.bal.i];
-    /* il tourne sur lui-même : la rotation change à chaque touche */
     if (e !== av) {
       this.bal.i0 = e;
-      const r = () => this.al() * 2 - 1;
-      if (e.ami) this.w.set(-3 + 3 * r(), 2 * r(), 2 * r());
-      else {
-        const k = SIMPLE[e.x.k] ? 'pied' : e.x.k,
-          b = e.x.suit.ami;
-        this.w.set(
-          k === 'pied' || TOUR[k]
-            ? -(3.5 + 3 * this.al())
-            : k === 'tete'
-              ? 2.5 + 1.5 * r()
-              : k === 'talon'
-                ? 5 + 2 * r()
-                : -1.5 + 2.5 * r(),
-          1.6 * r(),
-          1.8 * r(),
-        );
-        if (b) this.w.multiplyScalar(1.3);
-        this.touche = e;
-      }
+      this.effet(e);
+      if (!e.ami) this.touche = e;
     }
     if (this.bal.tenu) {
       this.w.set(0, 0, 0);
-      const x = E[this.bal.i].x,
-        l = this.B.U[x.u[0][0]].L[E[this.bal.i].i],
-        os = x.c === 'G' ? l.os.replace(/[GD]$/, (c) => (c === 'D' ? 'G' : 'D')) : l.os,
-        Q = this.S.m[os];
+      const Q = this.S.m[this.porteur(e)];
       if (this.lie !== e || !this.li) this.li = (this.li || new T.Quaternion()).copy(Q).invert().multiply(this.bal.q);
       this.lie = e;
       this.bal.q.copy(Q).multiply(this.li);
@@ -1690,5 +1697,213 @@ export class Jeu {
     const w = this.w.length();
     if (w > 1e-4) this.bal.q.premultiply(this.dq.setFromAxisAngle(this.ax.copy(this.w).divideScalar(w), w * dt));
     return this;
+  }
+  /* le ballon tourne sur lui-même : sa rotation change à chaque touche */
+  effet(e) {
+    const r = () => this.al() * 2 - 1;
+    if (e.ami) return this.w.set(-3 + 3 * r(), 2 * r(), 2 * r());
+    const k = SIMPLE[e.x.k] ? 'pied' : e.x.k;
+    this.w.set(
+      k === 'pied' || TOUR[k]
+        ? -(3.5 + 3 * this.al())
+        : k === 'tete'
+          ? 2.5 + 1.5 * r()
+          : k === 'talon'
+            ? 5 + 2 * r()
+            : -1.5 + 2.5 * r(),
+      1.6 * r(),
+      1.8 * r(),
+    );
+    return e.x.suit.ami ? this.w.multiplyScalar(1.3) : this.w;
+  }
+  /* l'os sur lequel le ballon est posé */
+  porteur({ x, i }) {
+    const { os } = this.B.U[x.u[0][0]].L[i];
+    return x.c === 'G' ? os.replace(/[GD]$/, (c) => (c === 'D' ? 'G' : 'D')) : os;
+  }
+
+  /* ---------- dans la ronde (ronde.js) : c'est elle qui décide qui joue, quand, et tourné vers où.
+     Un repère [x, z, angle] dit où est le corps, en mètres du joueur. Chaque empreinte garde celui où elle a été posée : un pied au sol ne bouge plus, et le corps suit la moyenne de ses deux pieds */
+  installe(t, repere) {
+    this.t = t;
+    this.t0 = 40 * this.al();
+    this.but = repere;
+    this.rep = [...repere];
+    this.pv = {};
+    this.pn = {};
+    this.L = [];
+    this.E = [];
+    this.puls = [];
+    this.fil = this.reste = this.avant = this.mains = null;
+    this.sur = 0;
+    this.halte = t + 0.3 + this.al();
+    this.ou = [0, 0];
+    this.zero();
+  }
+  repere(t) {
+    const R = this.rep;
+    R[0] = R[1] = R[2] = 0;
+    for (const c of ['G', 'D']) {
+      const L = this.pas[c];
+      let i = L.length - 1;
+      while (i > 0 && L[i].a - 0.05 > t) i--;
+      const n = L[i],
+        v = L[i - 1] || n,
+        s = doux(n.a - 0.05, n.b + 0.07, t);
+      for (let k = 0; k < 3; k++) R[k] += 0.5 * (v.f[k] + (n.f[k] - v.f[k]) * s);
+    }
+    return R;
+  }
+  /* une empreinte, vue du corps */
+  vue(n, c, o) {
+    const R = this.rep,
+      { p } = this.sol[c],
+      a = n.f[2] - R[2],
+      C = Math.cos(a),
+      S = Math.sin(a),
+      x = p.x + n.x,
+      z = p.z + n.z,
+      X = n.f[0] - R[0],
+      Z = n.f[1] - R[1],
+      D = Math.cos(R[2]),
+      E = Math.sin(R[2]);
+    o.x = x * C + z * S + X * D - Z * E - p.x;
+    o.z = -x * S + z * C + X * E + Z * D - p.z;
+    o.r = n.r + a;
+    return o;
+  }
+  /* le repère entre ses deux derniers pas */
+  milieu() {
+    const { G, D } = this.pas,
+      a = G[G.length - 1].f,
+      b = D[D.length - 1].f;
+    return a.map((x, i) => (x + b[i]) / 2);
+  }
+  /* il se tourne et se place en posant un pied après l'autre, le dernier juste avant de lever celui qui va toucher le ballon. S'il doit beaucoup tourner, il le fait en quatre pas */
+  vient(T, a, b, de, c) {
+    const F = this.but,
+      D = this.milieu(),
+      da = Math.abs(F[2] - D[2]),
+      dl = Math.hypot(F[0] - D[0], F[1] - D[1]);
+    if (da < 0.04 && dl < 0.02) return this.attend(T, a, b, de, c);
+    const o = c === 'G' ? 'D' : 'G',
+      s = c === 'G' ? 1 : -1,
+      e = b - 0.05 - 0.05 * this.al(),
+      place = Math.max(0.2, e - a),
+      n = (da > 1.15 || dl > 0.5) && place > 0.8 ? 4 : 2,
+      l = Math.max(0.09, Math.min(0.24 + 0.05 * this.al(), place / n - 0.012)),
+      v = [
+        Math.max(-0.08, Math.min(0.08, this.ou[0] * 0.5 + s * (0.01 + 0.05 * this.al()))),
+        Math.max(-0.06, Math.min(0.06, 0.06 * (this.al() * 2 - 1))),
+      ],
+      M = D.map((x, i) => (x + F[i]) / 2);
+    this.dansotte(T, a, e - n * (l + 0.012), c, D);
+    for (let i = n - 1; i >= 0; i--) {
+      const f = e - i * (l + 0.012);
+      T.push({ c: i % 2 ? c : o, a: f - l, b: f, h: 0.036 + 0.02 * this.al(), vers: v, f: i > 1 ? M : F });
+    }
+  }
+  /* sans le ballon, il se tourne vers le jeu et reste sur ses appuis. F : le repère où il devrait être */
+  oisif(F) {
+    const P = this.pas,
+      t = this.t,
+      fin = Math.max(P.G[P.G.length - 1].b, P.D[P.D.length - 1].b),
+      der = this.L[this.L.length - 1];
+    /* pas un pas de plus tant qu'il attend le ballon ou le joue : il partirait d'ailleurs que prévu */
+    if (this.reste || t < this.halte || t < fin + 0.06 || (der && t < der.fin + 0.08)) return;
+    const M = this.milieu(),
+      d = F.map((x, i) => x - M[i]),
+      l = Math.hypot(d[0], d[1]),
+      al = () => this.al() * 2 - 1,
+      pas = (c, a, b, h, f) => P[c].push({ a, b, h, x: 0.035 * al(), z: 0.03 * al(), r: 0.1 * al(), f });
+    if (Math.abs(d[2]) > 0.45 || l > 0.1) {
+      /* deux pas : le premier du côté où il va */
+      const k = Math.min(1, 1.1 / Math.max(0.01, Math.abs(d[2])), 0.42 / Math.max(0.01, l)),
+        f = M.map((x, i) => x + d[i] * k),
+        cote = Math.abs(d[2]) > 0.3 ? d[2] : d[0] * Math.cos(M[2]) - d[1] * Math.sin(M[2]),
+        [c, o] = cote > 0 ? ['G', 'D'] : ['D', 'G'],
+        u = 0.27 + 0.05 * this.al(),
+        a = t + 0.02;
+      pas(c, a, a + u, 0.04, f);
+      pas(o, a + u + 0.015, a + 2 * u + 0.015, 0.036, f);
+      this.but = f;
+      this.halte = a + 2 * u + (k < 1 ? 0.03 : 0.4 + 0.9 * this.al());
+    } else {
+      const f = M,
+        a = t + 0.02,
+        u = 0.29 + 0.07 * this.al();
+      this.cotePas = this.cotePas === 'G' ? 'D' : 'G';
+      if (this.al() < 0.8) pas(this.cotePas, a, a + u, 0.022 + 0.018 * this.al(), f);
+      this.halte = a + u + 0.25 + 2.1 * this.al() ** 2;
+    }
+    this.ou = [0, 0];
+    for (const c of ['G', 'D']) while (P[c].length > 3 && P[c][1].b < t - 4) P[c].shift();
+  }
+  /* il change d'allure pendant qu'il joue : le même jeu, avec un autre corps */
+  change(S) {
+    this.S = S;
+    this.S2 = new Squelette(S.a);
+    this.S3 = new Squelette(S.a);
+    this.mains = null;
+  }
+  /* tout s'arrête : il oublie ce qui était prévu, et se tient là où sont ses pieds */
+  oublie() {
+    const t = this.t;
+    this.L = [];
+    this.E = [];
+    this.puls = [];
+    this.fil = this.reste = this.avant = this.mains = this.passe = null;
+    this.sur = 0;
+    for (const P of Object.values(this.pas)) {
+      while (P.length > 1 && P[P.length - 1].a > t) P.pop();
+      /* le pied qu'il levait pour jouer se repose */
+      const n = P[P.length - 1];
+      if (!n.h) n.b = Math.min(n.b, t);
+    }
+    this.but = this.milieu();
+    this.ou = [0, 0];
+    this.halte = t + 0.5;
+  }
+  /* il va recevoir le ballon : ses gestes se calculent par petits morceaux, comme quand il est seul */
+  recoit(o) {
+    this.passe = [];
+    this.avant = null;
+    this.reste = this.etapes(0, o);
+  }
+  /* une image. regard : [à gauche, en bas], où est le ballon quand il ne le joue pas */
+  vit(t, dt, regard) {
+    this.t = t;
+    if (this.reste && this.avant && t > this.avant) this.decide(true);
+    const { L, E, q } = this;
+    while (L.length && L[0].fin < t - 3) L.shift();
+    while (E.length > 3 && E[1].t < t - 3 && E[2].t < t - 2) E.shift();
+    /* le fil de ses gestes, tant qu'il y en a un ; avant et après, la posture prête */
+    const V = this.fil,
+      la = V && t > (V.i0 + 2) * HF + RET && t < (V.i0 + V.n - 4) * HF - 0.35;
+    this.sur = Math.max(0, Math.min(1, this.sur + ((la ? 1 : -1) * dt) / 0.3));
+    const k = V ? soie(0, 1, this.sur) : 0;
+    if (k < 1) this.corps(t, q);
+    if (k > 0) {
+      this.suit(t, k < 1 ? this.p : q);
+      if (k < 1) {
+        /* après un tour sur lui-même, il ne le défait pas */ const T = 2 * Math.PI;
+        q[3] += T * Math.round((this.p[3] - q[3]) / T);
+        for (let i = 0; i < NQ; i++) q[i] += (this.p[i] - q[i]) * k;
+      }
+    }
+    let joue = 0;
+    for (const x of L)
+      joue = Math.max(joue, soie(x.t - 0.55, x.t - 0.25, t) * (1 - soie(x.fin + 0.35, x.fin + 0.75, t)));
+    if (regard && joue < 1) {
+      const [g, b] = regard.map((x) => x * (1 - joue));
+      q[14] += 0.4 * g;
+      q[17] += 0.6 * g;
+      q[12] += 0.4 * b;
+      q[15] += 0.6 * b;
+    }
+    this.joue = joue;
+    this.A.pose(this.S, q);
+    this.plante(this.S, t);
+    this.poignets(dt);
   }
 }

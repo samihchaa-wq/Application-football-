@@ -25,21 +25,15 @@ Map<String, Object?> etatDuDessin(
   required VueAvatar vue,
   required int niveau,
   required bool gardien,
-}) {
-  final kit = JerseyOption.france.kit;
-  return {
-    'avatar': avatar.versDessin(),
-    'kit': [
-      colorToHex(gardien ? kit.goalkeeperBody : kit.body).toLowerCase(),
-      colorToHex(gardien ? kit.goalkeeperTrim : kit.trim).toLowerCase(),
-      (gardien ? kit.goalkeeperPattern : kit.pattern).index,
-    ],
-    'gardien': gardien,
-    // Le dessin compte de 1 à 5.
-    'niveau': niveau.clamp(0, 4) + 1,
-    'vue': vue.name,
-  };
-}
+}) =>
+    {
+      'avatar': avatar.versDessin(),
+      'kit': JerseyOption.france.kit.versDessin(gardien: gardien),
+      'gardien': gardien,
+      // Le dessin compte de 1 à 5.
+      'niveau': niveau.clamp(0, 4) + 1,
+      'vue': vue.name,
+    };
 
 /// Sans 3D : les choix marchent, on ne voit juste pas le résultat.
 class AvatarSansDessin extends StatelessWidget {

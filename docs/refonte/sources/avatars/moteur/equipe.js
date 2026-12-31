@@ -2,9 +2,12 @@
    Un joueur = des choix + une tenue. Ses volumes se calculent à part (equipier.js) ; deux avatars identiques ne sont calculés qu'une fois. */
 import * as T from 'three';
 import { poseLumieres } from './matiere.js';
-import { Figurine, Modele, couleurs } from './figurine.js';
+import { Figurine, Modele, Silhouette, couleurs } from './figurine.js';
 import { reglage, tenue } from './choix.js';
 import { FINESSE } from './brins.js';
+import { ballon } from './balle.js';
+import { Troupe } from './troupe.js';
+import { portrait } from './portrait.js';
 
 /* global __EQUIPIER__ */
 const ici = document.currentScript.src.replace(/[^/]*$/, '');
@@ -131,6 +134,17 @@ async function joueur(avatar, o = {}) {
   return f;
 }
 
+/* sans 3D : son squelette et ses couleurs */
+const silhouette = async (avatar) => new Silhouette(await commun(), reglage(avatar || {}, null));
+
+/* son visage seul, en image fixe (les octets d'un PNG). kit : [maillot, garniture, motif] */
+const visage = (avatar, { kit, gardien, cote }) =>
+  portrait(async () => {
+    const f = await joueur(avatar);
+    f.habille(tenue(kit, { gardien }));
+    return f;
+  }, cote);
+
 /* ---------- les gestes, par niveau */
 const G = [];
 async function gestes(niveau) {
@@ -138,4 +152,4 @@ async function gestes(niveau) {
   return G.slice(0, niveau);
 }
 
-window.PFEquipe = { joueur, gestes, tenue, commun, FINESSE, T };
+window.PFEquipe = { joueur, silhouette, visage, gestes, tenue, commun, ballon, Troupe, FINESSE, T };

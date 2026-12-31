@@ -8,7 +8,6 @@ class Pelouse extends StatelessWidget {
     required this.zone,
     required this.hauteur,
     required this.controleur,
-    this.repli,
     super.key,
   });
 
@@ -19,10 +18,6 @@ class Pelouse extends StatelessWidget {
   final double hauteur;
   final PelouseControleur controleur;
 
-  /// À la place de la version simple, quand la 3D n'est pas là.
-  final Widget? repli;
-
   @override
-  Widget build(BuildContext context) =>
-      repli ?? PelouseSimple(etat: etat, zone: zone);
+  Widget build(BuildContext context) => PelouseSimple(etat: etat, zone: zone);
 }
