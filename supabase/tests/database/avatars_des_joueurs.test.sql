@@ -39,7 +39,7 @@ select is(public.get_my_avatar(), null, 'aucun changement sans choix du joueur')
 select lives_ok($$ select public.set_my_avatar(4, 11, 0, 4) $$, 'on enregistre son avatar');
 select lives_ok($$ select public.set_my_avatar(5, 3, 2, 1) $$, 'et on peut en changer');
 select is(
-  public.get_my_avatar(),
+  public.get_my_avatar() - 'look',
   '{"peau": 5, "coupe": 3, "cheveux": 2, "barbe": 1, "taille": 2, "corpulence": 2, "epaules": 1, "traits": [0,0,0,0,0,0,0]}'::jsonb,
   'un ancien client peut encore créer son avatar'
 );
@@ -52,9 +52,17 @@ select lives_ok($$ select public.set_my_avatar(2,2,1,0,4,0,2) $$, 'la version à
 select lives_ok($$ select public.set_my_avatar(5, 3, 2, 1) $$, 'ancien client après un nouveau');
 select is(
   public.get_my_avatar(),
-  '{"peau": 5, "coupe": 3, "cheveux": 2, "barbe": 1, "taille": 4, "corpulence": 0, "epaules": 2, "traits": [1,2,3,4,0,2,1]}'::jsonb,
-  'les anciens clients conservent la silhouette et les traits'
+  '{"peau": 5, "coupe": 3, "cheveux": 2, "barbe": 1, "taille": 4, "corpulence": 0, "epaules": 2, "traits": [1,2,3,4,0,2,1],
+    "look": [5,0,1,0,1,0,3,3,0,0,0,2,4,0,2,0,1,0,1,0,4,0,2]}'::jsonb,
+  'les anciens clients conservent la silhouette et les traits, convertis pour le nouveau personnage'
 );
+select lives_ok($$ select public.set_my_avatar(0,11,7,4,0,4,1,array[0,0,0,0,0,0,4]) $$, 'bandeau et lunettes dorées');
+select is(
+  public.get_my_avatar() -> 'look',
+  '[0,0,0,0,2,0,0,0,0,0,0,0,3,0,8,1,6,0,1,2,0,4,1]'::jsonb,
+  'le bandeau et la monture dorée sont gardés'
+);
+select lives_ok($$ select public.set_my_avatar(5,3,2,1,4,0,2,array[1,2,3,4,0,2,1]) $$, 'retour au premier choix');
 select throws_ok($$ select public.set_my_avatar(0,0,0,0,0,0,0,array[1]) $$, '23514', null, 'liste incomplète');
 select throws_ok($$ select public.set_my_avatar(0,0,0,0,0,0,0,array[]::int[]) $$, '23514', null, 'liste vide');
 select throws_ok($$ select public.set_my_avatar(0,0,0,0,0,0,0,array[0,0,0,5,0,0,0]) $$, '23514', null, 'nez inconnu');
@@ -74,6 +82,14 @@ select throws_ok(
   $$ select 1 from public.profile_avatars $$, '42501', null,
   'la table ne se lit pas directement'
 );
+select throws_ok($$ select public.set_my_avatar(array[1,2]) $$, '23514', null, 'nouvelle liste trop courte');
+select throws_ok($$ select public.set_my_avatar(array[]::int[]) $$, '23514', null, 'nouvelle liste vide');
+select throws_ok($$ select public.set_my_avatar(array_fill(0, array[65])) $$, '23514', null, 'nouvelle liste trop longue');
+select throws_ok($$ select public.set_my_avatar(array_fill(64, array[23])) $$, '23514', null, 'rang trop grand');
+select throws_ok($$ select public.set_my_avatar(array_fill(-1, array[23])) $$, '23514', null, 'rang négatif');
+select throws_ok($$ select public.set_my_avatar(array_fill(null::int, array[23])) $$, '23514', null, 'rang manquant');
+select throws_ok($$ select public.set_my_avatar(array_fill(0, array[1,23])) $$, '23514', null, 'liste de listes');
+select throws_ok($$ select public.set_my_avatar(null::int[]) $$, '23502', null, 'aucune liste');
 reset role;
 
 select pg_temp.deviens('7b000000-0000-0000-0000-000000000003');
@@ -91,6 +107,10 @@ select throws_ok(
   $$ select public.set_my_avatar(0,0,0,0,0,0,0,array[0,0,0,0,0,0,0]) $$, '42501', null,
   'un compte archivé ne change pas ses traits'
 );
+select throws_ok(
+  $$ select public.set_my_avatar(array_fill(0, array[23])) $$, '42501', null,
+  'un compte archivé ne change pas son nouveau personnage'
+);
 reset role;
 
 select ok(
@@ -98,6 +118,7 @@ select ok(
   and not has_function_privilege('anon', 'public.set_my_avatar(integer,integer,integer,integer)', 'execute')
   and not has_function_privilege('anon', 'public.set_my_avatar(integer,integer,integer,integer,integer,integer,integer)', 'execute')
   and not has_function_privilege('anon', 'public.set_my_avatar(integer,integer,integer,integer,integer,integer,integer,integer[])', 'execute')
+  and not has_function_privilege('anon', 'public.set_my_avatar(integer[])', 'execute')
   and not has_function_privilege('anon', 'public.get_match_avatars(uuid)', 'execute'),
   'rien n''est ouvert sans être connecté'
 );
@@ -139,7 +160,8 @@ set local role authenticated;
 select is(
   (select e -> 'avatar' from jsonb_array_elements(public.get_match_avatars((select id from test_match))) e
    where e ->> 'participant_id' = '7d000000-0000-0000-0000-000000000001'),
-  '{"peau": 5, "coupe": 3, "cheveux": 2, "barbe": 1, "taille": 4, "corpulence": 0, "epaules": 2, "traits": [1,2,3,4,0,2,1]}'::jsonb,
+  '{"peau": 5, "coupe": 3, "cheveux": 2, "barbe": 1, "taille": 4, "corpulence": 0, "epaules": 2, "traits": [1,2,3,4,0,2,1],
+    "look": [5,0,1,0,1,0,3,3,0,0,0,2,4,0,2,0,1,0,1,0,4,0,2]}'::jsonb,
   'l''avatar choisi est montré'
 );
 select is(
@@ -163,6 +185,29 @@ select is(
   (select count(*)::int from public.profile_avatars where profile_id = '7b000000-0000-0000-0000-000000000002'),
   0, 'aucune écriture pour un joueur sans choix'
 );
+
+-- Le nouveau personnage : une liste de rangs, enregistrée telle quelle.
+create temporary table test_look on commit drop as
+select array[1,2,3,4,0,1,5,6,1,2,3,4,25,3,8,6,9,9,6,5,4,3,2] as look;
+grant select on test_look to authenticated;
+set local role authenticated;
+select lives_ok($$ select public.set_my_avatar((select look from test_look)) $$, 'premier enregistrement du nouveau personnage');
+select is(
+  public.get_my_avatar() -> 'look', (select to_jsonb(look) from test_look),
+  'il revient tel quel'
+);
+select lives_ok($$ select public.set_my_avatar(5,3,2,1,4,0,2,array[1,2,3,4,0,2,1]) $$, 'une appli pas encore à jour enregistre l''ancien');
+select is(
+  public.get_my_avatar() -> 'look', (select to_jsonb(look) from test_look),
+  'elle ne remplace pas le nouveau personnage'
+);
+select is(
+  (select e -> 'avatar' -> 'look' from jsonb_array_elements(public.get_match_avatars((select id from test_match))) e
+   where e ->> 'participant_id' = '7d000000-0000-0000-0000-000000000002'),
+  (select to_jsonb(look) from test_look),
+  'les autres joueurs du match le voient'
+);
+reset role;
 
 select pg_temp.deviens('7b000000-0000-0000-0000-000000000004');
 set local role authenticated;
