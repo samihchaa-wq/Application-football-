@@ -1,9 +1,11 @@
 /* Construit ce que l'appli télécharge, à partir du moteur de ce dossier :
      node docs/refonte/sources/avatars/construire.mjs <dossier des outils>
    - web/pelouse/trois.js    les morceaux de three (licence MIT) dont la pelouse et les avatars ont besoin, une seule fois ;
-   - web/avatars/moteur.js   le personnage, ses gestes, et ce que l'appli demande (PFAvatar) ;
-   - web/avatars/ouvrier.js  les longs calculs, à part.
-   Les pièces (web/avatars/*.bin) viennent de ranger.mjs, avec leur liste, manifeste.json.
+   - web/avatars/moteur.js   le personnage en grand, ses gestes, et ce que l'appli demande (PFAvatar) ;
+   - web/avatars/ouvrier.js  ses longs calculs, à part ;
+   - web/avatars/equipe.js   les joueurs vus en petit, sur l'accueil (PFEquipe) ;
+   - web/avatars/equipier.js leurs calculs, à part.
+   Les pièces (web/avatars/*.bin) viennent de ranger.mjs, avec leur liste, manifeste.json, et de legers.mjs (equipe.json).
 
      node docs/refonte/sources/avatars/construire.mjs --verifie
    vérifie, sans outil, que ce qui est livré vient bien de ces sources, et qu'il n'y manque ni n'y traîne rien. */
@@ -17,8 +19,11 @@ const ici = path.dirname(fileURLToPath(import.meta.url)),
   racine = path.join(ici, '../../../..'),
   moteur = path.join(ici, 'moteur'),
   sortie = path.join(racine, 'web/avatars'),
-  livres = ['web/pelouse/trois.js', 'web/avatars/moteur.js', 'web/avatars/ouvrier.js'].map((f) => path.join(racine, f)),
-  manifeste = JSON.parse(fs.readFileSync(path.join(ici, 'manifeste.json'), 'utf8')),
+  scripts = ['moteur.js', 'ouvrier.js', 'equipe.js', 'equipier.js'],
+  livres = ['web/pelouse/trois.js', ...scripts.map((f) => 'web/avatars/' + f)].map((f) => path.join(racine, f)),
+  liste = (f) => JSON.parse(fs.readFileSync(path.join(ici, f), 'utf8')),
+  manifeste = liste('manifeste.json'),
+  equipe = liste('equipe.json'),
   sha = (...morceaux) => {
     const h = createHash('sha256');
     for (const m of morceaux) h.update(m);
@@ -28,7 +33,7 @@ const ici = path.dirname(fileURLToPath(import.meta.url)),
   empreinte = () => {
     const S = fs.readdirSync(moteur).sort();
     return [
-      sha(...S.flatMap((f) => [f, fs.readFileSync(path.join(moteur, f))]), JSON.stringify(manifeste)),
+      sha(...S.flatMap((f) => [f, fs.readFileSync(path.join(moteur, f))]), JSON.stringify([manifeste, equipe])),
       ...livres.map((f) => sha(fs.readFileSync(f))),
     ].join('\n');
   };
@@ -37,8 +42,8 @@ if (process.argv[2] === '--verifie') {
   const fautes = [],
     dit = fs.readFileSync(path.join(ici, 'empreinte.txt'), 'utf8').trim();
   if (dit !== empreinte()) fautes.push('le moteur livré ne vient pas de ces sources : relancer construire.mjs');
-  const attendus = new Set(['moteur.js', 'ouvrier.js']);
-  for (const [nom, [fichier, taille]] of Object.entries(manifeste)) {
+  const attendus = new Set(scripts);
+  for (const [nom, [fichier, taille]] of Object.entries({ ...manifeste, ...equipe })) {
     attendus.add(fichier);
     const f = path.join(sortie, fichier);
     if (!fs.existsSync(f)) fautes.push(`pièce absente : ${nom}`);
@@ -100,18 +105,28 @@ const partage = {
     }));
   },
 };
-const ouvrier = await un({ entryPoints: [path.join(moteur, 'ouvrier.js')] });
-fs.writeFileSync(livres[2], ouvrier);
-fs.writeFileSync(
-  livres[1],
-  await un({
-    entryPoints: [path.join(moteur, 'pont.js')],
-    plugins: [partage],
-    define: {
-      __MANIFESTE__: JSON.stringify(manifeste),
-      __OUVRIER__: JSON.stringify('ouvrier.js?v=' + sha(ouvrier).slice(0, 8)),
-    },
-  }),
-);
+/* un script et son aide : l'adresse de l'aide change avec son contenu, pour ne jamais marier deux versions */
+async function paire(nom, entree, aide, define, defineAide = {}) {
+  const pose = (f, texte) => fs.writeFileSync(path.join(sortie, f), texte),
+    a = await un({ entryPoints: [path.join(moteur, aide)], define: defineAide });
+  pose(aide, a);
+  pose(
+    nom,
+    await un({
+      entryPoints: [path.join(moteur, entree)],
+      plugins: [partage],
+      define: define(JSON.stringify(`${aide}?v=${sha(a).slice(0, 8)}`)),
+    }),
+  );
+}
+const gestes = Object.fromEntries(Object.entries(manifeste).filter(([n]) => n.startsWith('gestes-')));
+await paire('moteur.js', 'pont.js', 'ouvrier.js', (a) => ({
+  __MANIFESTE__: JSON.stringify(manifeste),
+  __OUVRIER__: a,
+}));
+await paire('equipe.js', 'equipe.js', 'equipier.js', (a) => ({ __EQUIPIER__: a }), {
+  __EQUIPE__: JSON.stringify(equipe),
+  __GESTES__: JSON.stringify(gestes),
+});
 fs.writeFileSync(path.join(ici, 'empreinte.txt'), empreinte() + '\n');
 for (const f of livres) console.log(path.relative(racine, f), (fs.statSync(f).size / 1024).toFixed(0), 'Ko');

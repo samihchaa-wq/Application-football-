@@ -8,52 +8,10 @@ import * as Pe from './peinture.js';
 import * as Se from './semis.js';
 import * as Ba from './bandeau.js';
 import { Visage, DECOUPE, formeOeil, MUSCLES, REGL } from './visage.js';
-/* ---------- couleurs : celles de l'application, telles qu'on les voit en pleine lumière */
-export const PEAUX = ['#f7d5b4', '#f1bd88', '#dd9d68', '#c68250', '#a5683f', '#85502f', '#633a22', '#4a2b1b'];
-export const CHEVEUX = [
-  '#171716',
-  '#3a2820',
-  '#53392c',
-  '#7d5233',
-  '#bd8a4e',
-  '#e4bd82',
-  '#8f4420',
-  '#8b8a88',
-  '#d8d5ce',
-];
-export const IRIS = {
-  marron: '#6a3e26',
-  noir: '#3a241c',
-  noisette: '#8f6430',
-  vert: '#5b8450',
-  bleu: '#4c82b4',
-  gris: '#7f8f98',
-};
-/* un cran de réglage du visage, de -2 à +2 */
-export const PAS = {
-  larg: 0.03,
-  mach: 0.05,
-  ment: 0.0062,
-  mentL: 0.075,
-  joue: 0.0036,
-  front: 0.006,
-  nezL: 0.16,
-  nezP: 0.0052,
-  nezH: 0.003,
-  or: 0.12,
-  dec: 0.3,
-  cou: 0.05,
-  pom: 0.003,
-  nezR: 0.1,
-};
-/* hauteur des lèvres (haut, bas) et force de leur couleur */
-export const LEVRES = {
-  aucune: { h: [0.004, 0.006], c: 0, e: 0.75 },
-  fines: { h: [0.0046, 0.0068], c: 0.45, e: 0.75 },
-  pulpeuses: { h: [0.0066, 0.0094], c: 0.8, e: 0.75 },
-};
-export const LARGEURS = { sourire: 0.0357, franc: 0.0378, neutre: 0.0328, malin: 0.035, serieux: 0.0338 };
-/* cheveux ras peints sur la peau, avec leur dégradé : force, hauteur où ils disparaissent, hauteur où ils sont pleins, ce qu'il en reste en bas, de combien la ligne descend derrière */
+import { monteOs, carrure } from './ossature.js';
+import { tenue0, maillotFrag0, maillotFrag, shortFrag, chaussetteFrag } from './tissus.js';
+import { mesures, FONDUS, PAS, LEVRES, LARGEURS } from './mesures.js';
+import * as Co from './couleurs.js';
 /* les touffes de chaque coupe : largeur, longueur (mm), force, irrégularité */
 export const TOUFFES = {
   court: [8, 46, 0.45, 1.2, 1, 0.6, 4.5],
@@ -82,55 +40,6 @@ export const TOUFFES = {
   chignon: [13, 150, 0.6, 0.8, 1, 0.55, 4],
   locks: [5, 5, 0, 1, 1.3, 0.9, 1.4, 1.2],
 };
-/* barbes : [.,.,touffes (aucune),.,finesse,relief,bord,contraste] */ /* l'ombre du poil peinte sous les barbes rases */ const CHAUMES =
-  { dixJours: [0.85, 0.007], courte: [0.6, 0.004], degradee: [0.8, 0.008] };
-export const TOUFB = {
-  dixJours: [6, 14, 0, 1, 2.1, 0.35, 0.5, 0.9],
-  courte: [6, 14, 0, 1, 1.7, 0.55, 0.8, 1.05],
-  degradee: [6, 14, 0, 1, 1.7, 0.55, 0.8, 1.05],
-  moyenne: [6, 14, 0, 1, 1.4, 0.6, 1, 1.1],
-  pleine: [6, 14, 0, 1, 1.2, 0.6, 1, 1.1],
-  bouc: [6, 14, 0, 1, 1.6, 0.55, 0.8, 1.05],
-  cercle: [6, 14, 0, 1, 1.6, 0.55, 0.8, 1.05],
-  moustache: [6, 14, 0, 1, 1.5, 0.55, 0.8, 1.05],
-};
-export const FONDUS = {
-  arriere: [1, -0.09, 0.05, 0.14, 0.3],
-  brosse: [1, -0.085, 0.07, 0.1, 0.32],
-  crop: [1, -0.08, 0.072, 0.08, 0.32],
-  ondule: [1, -0.09, 0.04, 0.18, 0.3],
-  quiff: [1, -0.085, 0.062, 0.1, 0.32],
-  waves: [1, -0.085, 0.05, 0.12, 0.32],
-  afroCourt: [1, -0.085, 0.06, 0.1, 0.32],
-  bouclesCourt: [1, -0.085, 0.062, 0.1, 0.32],
-  twists: [1, -0.08, 0.07, 0.1, 0.32],
-  court: [1, -0.09, 0.058, 0.12, 0.3],
-  raie: [1, -0.09, 0.062, 0.12, 0.3],
-  rase: [0.8, -0.075, 0.04, 0.55, 0.3],
-  tresCourt: [1, -0.045, 0.07, 0.45, 0.3],
-  crete: [1, -0.05, 0.085, 0.16, 0.34],
-  undercut: [1, -0.02, 0.07, 0.35, 0.3],
-  bas: [1, -0.05, 0.04, 0, 0.42],
-  haut: [1, 0.005, 0.09, 0, 0.34],
-  blanc: [1, 0.04, 0.082, 0, 0.34],
-};
-const melange = (a, b, t) => new T.Color(a).lerp(new T.Color(b), t);
-const clarte = (c) => {
-  const k = new T.Color(c);
-  return 0.3 * k.r + 0.6 * k.g + 0.1 * k.b;
-};
-export function tonsPeau(c) {
-  const l = Math.min(1, clarte(c) / 0.6),
-    a = Math.log(clarte('#f1bd88')),
-    b = Math.log(clarte('#85502f'));
-  return {
-    c,
-    ton: Math.max(0, Math.min(1, (a - Math.log(clarte(c))) / (a - b))),
-    levre: melange('#2e0f0a', '#8a3a22', l),
-    pli: melange(c, '#4a1c0c', 0.55),
-    rose: l,
-  };
-}
 /* ---------- la peau du visage : rougeurs, crâne rasé, barbe naissante, taches */
 const racine = `float racine(vec3 P){float ph=degrees(atan(abs(P.x),P.z+.020));
  float A[13]=float[13](0.,24.,40.,52.,62.,70.,78.,86.,96.,112.,128.,150.,180.);float B[13]=float[13](.112,.110,.098,.072,.040,-.012,-.030,.020,.040,.020,-.040,-.088,-.088);
@@ -160,25 +69,6 @@ const peauFrag = `{vec3 P=vRest,M=vec3(abs(P.x),P.yz);float px=max(length(dFdx(P
   float z=max(gl((M-vec3(.062,-.034,.10))/vec3(.030,.020,.05)),gl((P-vec3(0.,-.030,.15))/vec3(.022,.018,.03)));z=max(z,de*gl((M-vec3(.058,-.036,.10))/vec3(.044,.032,.06)));diffuseColor.rgb*=mix(vec3(1.),vec3(.72,.54,.46),f*smoothstep(.18,.6,z));}
  if(abs(uMarque.y)>.5){float g=1.-smoothstep(.0022,.0022+px*1.5,length(P.xy-vec2(.052*uMarque.y,-.066)));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.22,.13,.10),g*step(0.,P.z));}
  if(uCrane.x>0.){float s=racine(P);float k=smoothstep(-.0015,uCrane.w,s)*smoothstep(uCrane.y,uCrane.z,P.y-.10*max(0.,-P.z-.05));diffuseColor.rgb=mix(diffuseColor.rgb,uPoilC,k*uCrane.x);}}`;
-/* ---------- la tenue : motifs calculés sur le tissu au repos, donc nets et sans image */
-export const tenue0 = `uniform vec3 uC1,uC2,uC3;uniform float uMotif;float bd(float d,float w){return smoothstep(-w,w,d);}`;
-export const maillotFrag0 = `float uBasM(vec3 P){vec2 h=vec2(P.x,P.z-.095);float c=h.y/max(1e-4,length(h));return P.y-(.892-.016*c);}`;
-export const maillotFrag = `{vec3 P=vRest;vec3 M=vec3(abs(P.x),P.yz);float px=max(length(dFdx(P)),length(dFdy(P)))*.7+1e-5;vec3 c=uC1;
- vec3 Q=vec3(M.x/.943,M.yz);float t=dot(Q-vec3(.185,1.335,.045),vec3(.3547,-.9238,-.1444));float enM=smoothstep(.45,.62,vBras)*step(.12,Q.x);float man=bd(dot(Q.xy-vec2(.176,1.36),vec2(.968,.250)),px);
- if(uMotif>.5&&uMotif<1.5){float s=abs(fract(P.x/.084+.5)-.5)*.084;c=mix(uC2,uC1,bd(.021-s,px));if(man>.5)c=uC1;}
- else if(uMotif>1.5&&uMotif<2.5){float s=abs(fract((P.y+.02)/.110+.5)-.5)*.110;c=mix(uC2,uC1,bd(.0275-s,px));if(man>.5){float u=abs(fract(t/.070+.5)-.5)*.070;c=mix(uC2,uC1,bd(.0175-u,px));}}
- else if(uMotif>2.5&&uMotif<3.5){c=mix(uC1,uC2,bd(P.x,px));}
- else if(uMotif>3.5&&uMotif<4.5){float s=dot(P.xy-vec2(0.,1.13),normalize(vec2(.62,.78)));c=mix(uC1,uC2,bd(.045-abs(s),px)*(1.-man));}
- else if(uMotif>4.5&&uMotif<5.5){c=mix(uC1,uC2,man);}
- else if(uMotif>5.5){float s=min(P.y-1.085,1.215-P.y);c=mix(uC1,uC2,bd(s,px)*(1.-man));}
- c=mix(c,uC3,bd(t-.1530,px)*enM);c*=1.-.16*(1.-smoothstep(.0004,.0016+px,abs(t-.1530)))*enM;
- /* écusson */if(P.z>0.){vec2 q=(P.xy-vec2(.088,1.268))/.0232;float hb=q.y>.15?1.-.05*(q.y-.15)*(q.y-.15):1.-pow(max(0.,.15-q.y)/1.36,2.1);float haut=1.02-.05*(1.-q.x*q.x);float d=min((hb-abs(q.x))*.84,min(haut-q.y,q.y+1.21))*.0232;c=mix(c,uC1*.78,bd(d+.0020,px)*.55);c=mix(c,uC3,bd(d,px));}
- /* coutures : bas et emmanchures */float o=abs(uBasM(P)-.0135);c*=1.-.10*(1.-smoothstep(.0005,.0018+px,o));c*=1.-.09*(1.-smoothstep(.0005,.0020+px,abs(dot(Q.xy-vec2(.176,1.36),vec2(.968,.250)))));
- diffuseColor.rgb=c;}`;
-export const shortFrag = `{vec3 P=vRest;float px=max(length(dFdx(P)),length(dFdy(P)))*.7+1e-5;vec3 c=uC1;float o=abs(P.y-.632-.03*(abs(P.x)-.11));c*=1.-.09*(1.-smoothstep(.0005,.0018+px,o));
- if(uMotif>.5){float a=atan(abs(P.x)-.108,P.z-.090);float s=abs(a-1.62);c=mix(c,uC2,bd(.20-s,px*8.)*step(P.y,.90));}diffuseColor.rgb=c;}`;
-export const chaussetteFrag = `{vec3 P=vRest;float y=P.y-.10*(P.z-.05);float px=max(length(dFdx(P)),length(dFdy(P)))*.7+1e-5;vec3 c=uC1;float a=min(y-.366,.394-y),b=min(y-.312,.340-y);c=mix(c,uC2,bd(max(a,b),px));
- float f=1.-smoothstep(.0003,.0010,px);float w=.5+.5*sin(atan(P.x-.165*sign(P.x),P.z-.05)*190.);c*=1.-.06*w*f;diffuseColor.rgb=c;}`;
 /* ========================================================================= */
 const RP = { vtx0: 'attribute vec3 aRepos;', vtx: 'vRest=aRepos;' };
 const POILU = (q) => !!q && !['aucune', 'jours', 'collier'].includes(q);
@@ -195,7 +85,7 @@ export class Avatar {
     this.cuits = new Map();
     this.frac = o.frac || 1;
     this.po = o.pousseur || null;
-    this._os(D);
+    monteOs(this, D);
     const N = this.noms;
     this.bat = { cou: 0, clav: 0, bras: 0 };
     this.lie = () => {};
@@ -271,57 +161,6 @@ export class Avatar {
     this.vi = new Visage(this);
     this.port = {};
     this.g.updateMatrixWorld(true);
-  }
-  /* le squelette au repos */
-  _os(D) {
-    const N = D.os.noms,
-      Os = D.os.os,
-      par = (n) => {
-        const c = n.slice(-1),
-          b = n.slice(0, -1);
-        return (
-          { dos: 'bassin', buste: 'dos', cou: 'buste', tete: 'cou' }[n] ||
-          (N.includes(n) &&
-            {
-              clav: 'buste',
-              bras: 'clav' + c,
-              coude: 'bras' + c,
-              avbras: 'bras' + c,
-              main: 'avbras' + c,
-              doigts: 'main' + c,
-              cuisse: 'bassin',
-              genou: 'cuisse' + c,
-              tibia: 'cuisse' + c,
-              pied: 'tibia' + c,
-              orteil: 'pied' + c,
-            }[b]) ||
-          null
-        );
-      };
-    this.noms = N;
-    this.pere = {};
-    const pos = (n) => {
-      const c = n.slice(-1),
-        b = n.slice(0, -1);
-      return b === 'coude' ? Os['avbras' + c] : b === 'genou' ? Os['tibia' + c] : Os[n];
-    };
-    for (const n of N) {
-      const b = new T.Bone();
-      b.name = n;
-      this.os[n] = b;
-      this.repos[n] = new T.Vector3(...pos(n));
-      this.pere[n] = par(n);
-    }
-    for (const n of N) {
-      const p = this.pere[n];
-      if (p) {
-        this.os[p].add(this.os[n]);
-        this.os[n].position.copy(this.repos[n]).sub(this.repos[p]);
-      } else {
-        this.g.add(this.os[n]);
-        this.os[n].position.copy(this.repos[n]);
-      }
-    }
   }
   _geo(p) {
     const g = new T.BufferGeometry();
@@ -399,10 +238,10 @@ export class Avatar {
       motif: u(0),
       s1: u(C()),
       s2: u(C()),
-      /* le retard du tissu et des cheveux (souple.js) */ tisM: u(new T.Vector4()),
-      tisG: u(new T.Vector4()),
-      tisD: u(new T.Vector4()),
-      tisC: u(new T.Vector4()),
+      /* le retard du tissu et des cheveux (souple.js) */ tisM: u(new T.Vector4(0, 0, 0, 0)),
+      tisG: u(new T.Vector4(0, 0, 0, 0)),
+      tisD: u(new T.Vector4(0, 0, 0, 0)),
+      tisC: u(new T.Vector4(0, 0, 0, 0)),
       tisR: u(0),
       sm: u(0),
       c1: u(C()),
@@ -693,31 +532,9 @@ export class Avatar {
     M.verre.toneMapped = false;
     M.lien = mat({ cl: 'tissu' });
   }
-  /* chaud : 1 pour un blond ou un roux, 0 pour un gris ou un blanc */
-  teinte(k) {
-    const M = Math.max(k.r, k.g, k.b),
-      m = Math.min(k.r, k.g, k.b);
-    return { chaud: T.MathUtils.smoothstep(1 - m / Math.max(M, 1e-3), 0.25, 0.6) };
-  }
   _poil(m, k, cl) {
     m.color.copy(k);
-    m.userData.U.uCh.value.set(
-      0.1 + 0.65 * T.MathUtils.smoothstep(cl, 0.06, 0.3),
-      1 + 0.9 * T.MathUtils.smoothstep(cl, 0.06, 0.45),
-    );
-  }
-  /* les mesures du visage d'un choix : t pour la peau, c pour les cheveux et la barbe (l'oreille n'y change rien) */
-  _mesures(c) {
-    const f = { ...(c.f || {}) };
-    /* sous des cheveux qui tombent devant, l'oreille se plaque */ if (['carre', 'long', 'locks'].includes(c.coupe))
-      f.or = -6.4;
-    for (const [k, v] of Object.entries(X.FORMES[c.visage] || {})) f[k] = (f[k] || 0) + v;
-    const m = (o) => {
-      const r = {};
-      for (const k of Object.keys(o).sort()) if (o[k] && PAS[k]) r[k] = o[k] * PAS[k];
-      return r;
-    };
-    return { ff: f, t: m(f), c: m({ ...f, or: 0, dec: 0 }) };
+    m.userData.U.uCh.value.set(...Co.reflets(cl));
   }
   _bouche(c) {
     return { w: LARGEURS[c.bouche] || 0.0357, y: POILU(c.barbe) ? -0.089 : -0.0838 };
@@ -740,7 +557,7 @@ export class Avatar {
   /* les longs calculs que demande un choix : les cheveux, la barbe, la peau. cle dit à quoi chacun sert */
   _calculs(c) {
     const L = [],
-      m = this._mesures(c),
+      m = mesures(c),
       K = !this.leger && this.D.tapis && (this.D.coupes[c.coupe] || {}).brins,
       B = this._bouche(c),
       aj = (q) => {
@@ -794,7 +611,7 @@ export class Avatar {
       D = this.D,
       ch = (...k) => k.some((q) => JSON.stringify(a[q]) !== JSON.stringify(c[q])),
       CA = Object.fromEntries(this._calculs(c).map((q) => [q.genre, q])),
-      me = this._mesures(c),
+      me = mesures(c),
       ff = me.ff,
       F = this.porte.t !== JSON.stringify(me.t) || !this.tete.userData.ok;
     this.porte.t = JSON.stringify(me.t);
@@ -805,7 +622,7 @@ export class Avatar {
       !(a.barbe && a.barbe !== 'aucune') !== !(c.barbe && c.barbe !== 'aucune');
     if (VIS) this.vi.repos();
     if (ch('peau')) {
-      const t = tonsPeau(PEAUX[c.peau] || c.peau);
+      const t = Co.tonsPeau(Co.PEAUX[c.peau] || c.peau);
       this.tp = t;
       U.peau.value.set(t.c);
       U.rose.value = 0.35 + 0.65 * t.rose;
@@ -813,57 +630,29 @@ export class Avatar {
       for (const m of [M.peau, M.peauP, M.peauB, M.peauN, M.corps]) m.color.set(t.c);
     }
     if (ch('cheveuxC', 'peau')) {
-      const h = CHEVEUX[c.cheveuxC] || c.cheveuxC,
+      const h = Co.CHEVEUX[c.cheveuxC] || c.cheveuxC,
         k = new T.Color(h),
-        cl = clarte(h);
+        cl = Co.clarte(h),
+        q = Co.sourcil(k, cl, this.tp.c);
       M.tondu.color.copy(k);
-      const te = this.teinte(k);
-      U.poilP.value.copy(
-        melange(
-          k,
-          te.chaud > 0.5 ? '#b0601c' : '#6d5a4e',
-          (te.chaud > 0.5 ? 0.46 : 0.34) * T.MathUtils.smoothstep(cl, 0.06, 0.35),
-        ),
-      );
+      U.poilP.value.copy(Co.poilPeint(k, cl));
       this._poil(M.cheveux, k, cl);
       this._poil(M.brins, k, cl);
       this._poil(M.brinsRas, k, cl);
       M.brinsRas.color.multiplyScalar(0.78);
       M.peau.userData.U.uCh.value.copy(M.cheveux.userData.U.uCh.value);
-      /* les sourcils : la couleur des cheveux, un peu plus foncée quand ils sont clairs, et toujours lisibles sur la peau */ {
-        const q = melange(
-            k,
-            te.chaud > 0.5 ? '#662c0a' : '#33271e',
-            (te.chaud > 0.5 ? 0.62 : 0.42) * T.MathUtils.smoothstep(cl, 0.05, 0.4),
-          ),
-          L = (q) => 0.3 * q.r + 0.6 * q.g + 0.1 * q.b,
-          m = 0.42 * L(new T.Color(this.tp.c)),
-          l = L(q);
-        if (l > m) q.multiplyScalar(m / l);
-        this._poil(M.sourcil, q, clarte(q));
-        this._poil(M.brinsS, q, clarte(q));
-        this._poil(M.brinsS2, q, clarte(q));
-        U.poilS.value.copy(q);
-        if (!this.leger) M.sourcil.color.multiplyScalar(0.62);
-      }
-      U.poil.value.copy(melange(k, this.tp.c, 0.22));
+      this._poil(M.sourcil, q, Co.clarte(q));
+      this._poil(M.brinsS, q, Co.clarte(q));
+      this._poil(M.brinsS2, q, Co.clarte(q));
+      U.poilS.value.copy(q);
+      if (!this.leger) M.sourcil.color.multiplyScalar(0.62);
+      U.poil.value.copy(Co.melange(k, this.tp.c, 0.22));
     }
     if (ch('barbeC', 'cheveuxC', 'peau')) {
-      const h = CHEVEUX[c.barbeC ?? c.cheveuxC] || c.barbeC || c.cheveuxC,
-        k = new T.Color(h);
-      if (c.barbeC == null) {
-        /* la barbe est toujours un peu plus foncée ; chez un blond, plus rousse */ const te = this.teinte(k),
-          l = T.MathUtils.smoothstep(clarte(k), 0.05, 0.28);
-        k.copy(
-          melange(
-            k,
-            te.chaud > 0.5 ? melange('#17140f', '#a0521a', l) : melange('#17140f', '#5c5650', l),
-            0.22 + 0.08 * l * te.chaud,
-          ),
-        );
-      }
-      this._poil(M.barbe, k, clarte(k));
-      this._poil(M.brinsB, k, clarte(k));
+      const h = Co.CHEVEUX[c.barbeC ?? c.cheveuxC] || c.barbeC || c.cheveuxC,
+        k = c.barbeC == null ? Co.barbeDe(new T.Color(h)) : new T.Color(h);
+      this._poil(M.barbe, k, Co.clarte(k));
+      this._poil(M.brinsB, k, Co.clarte(k));
       M.barbe.userData.U.uCh.value.y *= 1.3;
       U.poilB.value.copy(k);
     }
@@ -881,8 +670,8 @@ export class Avatar {
       U.c2.value.set(t.c2 || t.c1);
       M.col.color.set(col);
       M.chaussure.color.set(t.b1);
-      M.lacet.color.set(t.b2 || melange(t.b1, '#ffffff', 0.22));
-      M.semelle.color.set(t.b3 || melange(t.b1, '#000000', 0.1));
+      M.lacet.color.set(t.b2 || Co.melange(t.b1, '#ffffff', 0.22));
+      M.semelle.color.set(t.b3 || Co.melange(t.b1, '#000000', 0.1));
       U.gant.value = +!!t.gants;
       if (t.gants) {
         U.gantC.value.set(t.gants);
@@ -921,7 +710,7 @@ export class Avatar {
     /* sous des cheveux clairs, les racines sont moins sombres */ {
       const K = (D.coupes[c.coupe] || {}).brins,
         w = (K && K.racine) || [0, 0, 1],
-        l = T.MathUtils.smoothstep(clarte(CHEVEUX[c.cheveuxC] || c.cheveuxC), 0.06, 0.36);
+        l = T.MathUtils.smoothstep(Co.clarte(Co.CHEVEUX[c.cheveuxC] || c.cheveuxC), 0.06, 0.36);
       U.racine.value.z = w[2] + (Math.max(w[2], 0.74) - w[2]) * l;
       U.clair.value = l;
     }
@@ -1072,7 +861,9 @@ export class Avatar {
     const V = this.vi,
       lv = LEVRES[c.levres] || LEVRES.aucune;
     if (ch('peau', 'levresC', 'levres') || F) {
-      U.lev.value.copy(c.levresC ? new T.Color(c.levresC) : melange(this.tp.c, '#c23a44', 0.46 + 0.1 * this.tp.rose));
+      U.lev.value.copy(
+        c.levresC ? new T.Color(c.levresC) : Co.melange(this.tp.c, '#c23a44', 0.46 + 0.1 * this.tp.rose),
+      );
       U.levA.value = lv.c;
       U.traitE.value = lv.e || 0.75;
       const k = this.tp.ton,
@@ -1097,7 +888,7 @@ export class Avatar {
         lip: lv,
       });
       if (V.nT || nB) V.barbe(this.rB ? [this.rB] : []);
-      V.globes(c, IRIS[c.iris] || c.iris);
+      V.globes(c, Co.IRIS[c.iris] || c.iris);
       V.dents();
       V.applique();
     } else {
@@ -1106,7 +897,7 @@ export class Avatar {
       if (nB) V.applique();
     }
     if (!VIS) {
-      if (ch('iris')) V.globes(c, IRIS[c.iris] || c.iris);
+      if (ch('iris')) V.globes(c, Co.IRIS[c.iris] || c.iris);
     }
     while (this.cuits.size > 6) this.cuits.delete(this.cuits.keys().next().value);
     if (F || ch('lunettes', 'ecart', 'coupe')) {
@@ -1124,7 +915,7 @@ export class Avatar {
     }
     if (ch('lunettesC', 'lunettes')) M.lunettes.color.set(c.lunettesC || '#1c1d22');
     if (ch('corpulence', 'epaules') || F)
-      this._carrure(c.corpulence || 0, c.epaules || 0, (this.cou = (ff.cou || 0) * PAS.cou));
+      carrure(this, c.corpulence || 0, c.epaules || 0, (this.cou = (ff.cou || 0) * PAS.cou));
     if (ch('taille')) this.g.scale.setScalar(1 + (c.taille || 0) * 0.035);
   }
   /* la tête est modelée autour des yeux ; on la remonte à sa place dans le corps, sans perdre ses coordonnées propres */
@@ -1134,85 +925,6 @@ export class Avatar {
     p.needsUpdate = true;
     if (!g.attributes.aRepos) g.setAttribute('aRepos', new T.BufferAttribute(g.userData.p0.slice(), 3));
     g.computeBoundingSphere();
-  }
-  /* plus fin, plus costaud, plus large d'épaules : on écarte la surface de l'axe des os */
-  _carrure(c, e, co = 0) {
-    const R = this.repos,
-      ax = { bras: [R.brasG, R.avbrasG, R.mainG], jambe: [R.cuisseG, R.tibiaG, R.piedG] },
-      ss = T.MathUtils.smoothstep,
-      zt = (y) =>
-        y > 1.25
-          ? 0.055 - (y - 1.25) * 0.09
-          : y > 1.1
-            ? 0.07 - (y - 1.1) * 0.1
-            : y > 0.95
-              ? 0.085 - (y - 0.95) * 0.1
-              : 0.095 - (y - 0.8) * 0.067;
-    for (const m of this.pieces) {
-      const z = m.userData.zone;
-      if (!z || z === 'chaussure' || z === 'tete') continue;
-      const g = m.geometry,
-        p = g.attributes.position;
-      g.userData.p1 = g.userData.p1 || p.array.slice();
-      const P = g.userData.p1;
-      const A = new T.Vector3(),
-        q = new T.Vector3(),
-        b = new T.Vector3(),
-        d = new T.Vector3();
-      const proche = (L) => {
-        let best = 1e9;
-        for (let j = 0; j < 2; j++) {
-          d.copy(L[j + 1]).sub(L[j]);
-          const t = Math.max(0, Math.min(1, b.copy(q).sub(L[j]).dot(d) / d.lengthSq()));
-          b.copy(L[j]).addScaledVector(d, t);
-          const D2 = b.distanceToSquared(q);
-          if (D2 < best) {
-            best = D2;
-            A.copy(b);
-          }
-        }
-      };
-      for (let i = 0; i < P.length; i += 3) {
-        q.set(P[i], P[i + 1], P[i + 2]);
-        const s = q.x < 0 ? -1 : 1;
-        q.x *= s;
-        let k = c * 0.075;
-        if (z === 'bras') {
-          proche(ax.bras);
-          k *= ss(q.y, 0.8, 0.92) * (k > 0 ? 1 - ss(q.y, 1.1, 1.21) : 1);
-        } else if (z === 'jambe' || z === 'chaussette') {
-          proche(ax.jambe);
-          k *= ss(q.y, 0.14, 0.26) * (k < 0 ? 1 : 1 - 0.25 * ss(q.y, 0.6, 0.72));
-        } else if (z === 'maillot' || z === 'col') {
-          const w = ss(q.x, 0.165, 0.225) * ss(q.y, 1.1, 1.16);
-          proche(ax.bras);
-          b.copy(A);
-          A.set(0, q.y, zt(q.y)).lerp(b, w);
-          const cou = ss(q.y, 1.24, 1.36) * (1 - ss(Math.hypot(q.x, q.z - 0.05), 0.095, 0.165));
-          k *= 1 - 0.8 * cou;
-        } else {
-          const w = 1 - ss(q.y, 0.74, 0.86);
-          A.set(0.108 * w, q.y, 0.09);
-          k *= 0.95;
-        }
-        q.sub(A)
-          .multiplyScalar(1 + k)
-          .add(A);
-        if (co && (z === 'maillot' || z === 'col')) {
-          const w = ss(q.y, 1.29, 1.35) * (1 - ss(Math.hypot(q.x, q.z - 0.055), 0.085, 0.15)) * co;
-          q.x *= 1 + w;
-          q.z = 0.055 + (q.z - 0.055) * (1 + w);
-        }
-        if (z === 'short' && P[i] * s > 0.004) q.x = Math.max(q.x, 0.0025);
-        p.setXYZ(i / 3, q.x * s, q.y, q.z);
-      }
-      p.needsUpdate = true;
-    }
-    for (const k of ['G', 'D']) {
-      const s = k === 'G' ? 1 : -1;
-      this.os['clav' + k].position.x = R['clav' + k].x - R.buste.x + s * e * 0.005;
-      this.os['bras' + k].position.x = R['bras' + k].x - R['clav' + k].x + s * (e * 0.011 + c * 0.006);
-    }
   }
   /* la barbe et les sourcils : on recalcule le tracé quand le choix change ; l'image se refait au prochain affichage */
   _poils(genre, q) {

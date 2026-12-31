@@ -39,19 +39,39 @@ void main() {
     expect(presentes, attendues);
   });
 
+  Set<String> pieces(String liste, String debut) => {
+        for (final n in (jsonDecode(File('$_sources/$liste').readAsStringSync())
+                as Map<String, dynamic>)
+            .keys)
+          if (n.startsWith(debut)) n,
+      };
+
   test('Chaque coupe proposée a ses cheveux', () {
-    final pieces = (jsonDecode(
-      File('$_sources/manifeste.json').readAsStringSync(),
-    ) as Map<String, dynamic>)
-        .keys
-        .where((n) => n.startsWith('coupe-'))
-        .toSet();
-    expect(
-      pieces,
-      {
-        for (final v in TraitAvatar.coupe.valeurs)
-          if (v.dessin != 'aucune') 'coupe-${v.dessin}',
-      },
-    );
+    expect(pieces('manifeste.json', 'coupe-'), {
+      for (final v in TraitAvatar.coupe.valeurs)
+        if (v.dessin != 'aucune') 'coupe-${v.dessin}',
+    });
+  });
+
+  test('Sur l’accueil aussi, chaque coupe et chaque longueur de côtés',
+      () async {
+    final r = await Process.run('node', [
+      '--input-type=module',
+      '-e',
+      "import {COUPES,nomCoupe} from './$_sources/cuisson/prises.mjs';"
+          "import fs from 'fs';"
+          "const t=fs.readFileSync('$_sources/moteur/choix.js','utf8');"
+          "const a=t.slice(t.indexOf('AVEC_COTES = [')).split(']')[0];"
+          "console.log(JSON.stringify([...a.matchAll(/'(\\w+)'/g)].map(m=>m[1])))",
+    ]);
+    expect(r.exitCode, 0, reason: '${r.stderr}');
+    final avecCotes = (jsonDecode('${r.stdout}') as List).cast<String>();
+    expect(pieces('equipe.json', 'equipe-'), {
+      for (final v in TraitAvatar.coupe.valeurs)
+        if (v.dessin != 'aucune')
+          for (final c in TraitAvatar.cotes.valeurs)
+            if (c.dessin == 'naturels' || avecCotes.contains(v.dessin))
+              'equipe-${v.dessin}${c.dessin == 'naturels' ? '' : '-${c.dessin}'}',
+    });
   });
 }

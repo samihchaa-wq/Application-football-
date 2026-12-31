@@ -108,10 +108,27 @@ function volume(q, b) {
   return r;
 }
 
+/* une image, k couches l'une après l'autre : chaque point = ce qu'annonçaient ses trois voisins déjà lus, plus une surprise */
+function image(a, l, k) {
+  const h = a.length / l / k,
+    o = new Uint8Array(a.length);
+  for (let c = 0, i = 0; c < k; c++)
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < l; x++, i++) {
+        const g = x ? o[i - 1] : 0,
+          b = y ? o[i - l] : 0,
+          d = x && y ? o[i - l - 1] : 0,
+          m = g < b ? g : b,
+          M = g < b ? b : g;
+        o[i] = a[i] + (d >= M ? m : d <= m ? M : g + b - d);
+      }
+  return o;
+}
 /* les données : chaque tableau rangé redevient un tableau simple */
 function tableau(q, b) {
   const a = b(q.b),
     k = q.k;
+  if (q.t === 'img') return image(a, q.l, k);
   if (q.t === 'u16' || q.t === 'i16') {
     const o = plans(a, a.length / 2 / k, k);
     return q.t === 'i16' ? new Int16Array(o.buffer) : o;

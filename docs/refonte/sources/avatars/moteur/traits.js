@@ -556,6 +556,17 @@ export const LUNETTES = {
   sport: { r: 0.039, n: 3.2, w: 1.16, h: 0.62, t: 0.0032 },
   soleil: { r: 0.038, n: 2.9, w: 1.06, h: 0.88, t: 0.0046 },
 };
+/* par où passe une branche, de la charnière à l'oreille */
+export const CHEMIN = [
+  [0.104, 0.017, 0.08],
+  [0.108, 0.017, 0.062],
+  [0.113, 0.0168, 0.044],
+  [0.1155, 0.0185, 0.026],
+  [0.1175, 0.02, 0.008],
+  [0.1185, 0.019, -0.012],
+  [0.1175, 0.015, -0.03],
+  [0.114, -0.004, -0.05],
+];
 export function lunettes(R, o) {
   const f = LUNETTES[o.forme];
   if (!f) return null;
@@ -588,16 +599,8 @@ export function lunettes(R, o) {
   };
   /* la branche longe la tempe et les pattes de cheveux, toujours juste devant ; sous des cheveux longs, elle passe dessous */ const e0 =
       lent(1, 0.28),
-    chemin = [
-      [0.104, e0[1] + (0.017 - e0[1]) * 0.35, 0.08],
-      [0.108, e0[1] + (0.017 - e0[1]) * 0.62, 0.062],
-      [0.113, 0.0168, 0.044],
-      [0.1155, 0.0185, 0.026],
-      [0.1175, 0.02, 0.008],
-      [0.1185, 0.019, -0.012],
-      [0.1175, 0.015, -0.03],
-      [0.114, -0.004, -0.05],
-    ];
+    /* les deux premiers points rejoignent la charnière */
+    chemin = CHEMIN.map(([x, y, z], i) => [x, i < 2 ? e0[1] + (y - e0[1]) * [0.35, 0.62][i] : y, z]);
   const eps = (s) => {
     const q = chemin.map(([b, y, z]) => {
       let m = b;

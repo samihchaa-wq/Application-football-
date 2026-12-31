@@ -84,10 +84,10 @@ export function serre(L, T, epais) {
     return { ...c, P };
   });
 }
-/* la bande elle-même : positions et triangles. Ses bords rentrent un peu dans les cheveux */
-export function bande(T, epais) {
-  const NB = 144,
-    /* le profil : où sur la largeur, et de combien il dépasse */ F = [
+/* la bande elle-même : positions et triangles. Ses bords rentrent un peu dans les cheveux. NB et rangs : vue de loin, elle se fait avec moins de points */
+export function bande(T, epais, NB = 144, rangs = null) {
+  /* le profil : où sur la largeur, et de combien il dépasse */
+  const F = [
       [-1.04, -0.6],
       [-1.03, 0.25],
       [-0.94, 0.72],
@@ -98,7 +98,7 @@ export function bande(T, epais) {
       [0.94, 0.72],
       [1.03, 0.25],
       [1.04, -0.6],
-    ],
+    ].filter((_, i) => !rangs || rangs.includes(i)),
     n = F.length,
     P = new Float32Array(NB * n * 3),
     I = new Uint32Array(NB * (n - 1) * 6);

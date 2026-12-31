@@ -1,0 +1,286 @@
+{
+ "equipe": [
+  "equipe.65298829.bin",
+  112680
+ ],
+ "equipe-rase": [
+  "equipe-rase.7f2428a4.bin",
+  8925
+ ],
+ "equipe-rase-bas": [
+  "equipe-rase-bas.5131bdb6.bin",
+  10599
+ ],
+ "equipe-rase-haut": [
+  "equipe-rase-haut.21e3df94.bin",
+  8740
+ ],
+ "equipe-rase-blanc": [
+  "equipe-rase-blanc.4ec205a8.bin",
+  7905
+ ],
+ "equipe-tresCourt": [
+  "equipe-tresCourt.97889674.bin",
+  8927
+ ],
+ "equipe-tresCourt-bas": [
+  "equipe-tresCourt-bas.89d7869a.bin",
+  9002
+ ],
+ "equipe-tresCourt-haut": [
+  "equipe-tresCourt-haut.aa91cbd1.bin",
+  7217
+ ],
+ "equipe-tresCourt-blanc": [
+  "equipe-tresCourt-blanc.246a97d5.bin",
+  6311
+ ],
+ "equipe-court": [
+  "equipe-court.47413e77.bin",
+  24928
+ ],
+ "equipe-court-bas": [
+  "equipe-court-bas.c4dd703e.bin",
+  24985
+ ],
+ "equipe-court-haut": [
+  "equipe-court-haut.73393183.bin",
+  23180
+ ],
+ "equipe-court-blanc": [
+  "equipe-court-blanc.3585c4ef.bin",
+  22159
+ ],
+ "equipe-raie": [
+  "equipe-raie.d52e4ebb.bin",
+  24291
+ ],
+ "equipe-raie-bas": [
+  "equipe-raie-bas.5da2970c.bin",
+  24416
+ ],
+ "equipe-raie-haut": [
+  "equipe-raie-haut.575edeec.bin",
+  22690
+ ],
+ "equipe-raie-blanc": [
+  "equipe-raie-blanc.2d9f25d6.bin",
+  21818
+ ],
+ "equipe-arriere": [
+  "equipe-arriere.95f42968.bin",
+  24382
+ ],
+ "equipe-arriere-bas": [
+  "equipe-arriere-bas.8957c129.bin",
+  24184
+ ],
+ "equipe-arriere-haut": [
+  "equipe-arriere-haut.9f810857.bin",
+  22461
+ ],
+ "equipe-arriere-blanc": [
+  "equipe-arriere-blanc.cc6ffdc6.bin",
+  21528
+ ],
+ "equipe-brosse": [
+  "equipe-brosse.456d347c.bin",
+  27554
+ ],
+ "equipe-brosse-bas": [
+  "equipe-brosse-bas.abd20fdc.bin",
+  27618
+ ],
+ "equipe-brosse-haut": [
+  "equipe-brosse-haut.d6f36d40.bin",
+  25701
+ ],
+ "equipe-brosse-blanc": [
+  "equipe-brosse-blanc.62582c35.bin",
+  24636
+ ],
+ "equipe-crop": [
+  "equipe-crop.848dbcf8.bin",
+  24710
+ ],
+ "equipe-crop-bas": [
+  "equipe-crop-bas.3fd81599.bin",
+  24860
+ ],
+ "equipe-crop-haut": [
+  "equipe-crop-haut.453f175f.bin",
+  23004
+ ],
+ "equipe-crop-blanc": [
+  "equipe-crop-blanc.aebca1f5.bin",
+  22136
+ ],
+ "equipe-ondule": [
+  "equipe-ondule.d92d9fb4.bin",
+  25469
+ ],
+ "equipe-ondule-bas": [
+  "equipe-ondule-bas.9f08cbba.bin",
+  25300
+ ],
+ "equipe-ondule-haut": [
+  "equipe-ondule-haut.e9e97f6d.bin",
+  23553
+ ],
+ "equipe-ondule-blanc": [
+  "equipe-ondule-blanc.1d9d24c6.bin",
+  22565
+ ],
+ "equipe-quiff": [
+  "equipe-quiff.782d69e8.bin",
+  24344
+ ],
+ "equipe-quiff-bas": [
+  "equipe-quiff-bas.17664521.bin",
+  24463
+ ],
+ "equipe-quiff-haut": [
+  "equipe-quiff-haut.cce4fda8.bin",
+  22713
+ ],
+ "equipe-quiff-blanc": [
+  "equipe-quiff-blanc.5b5a4e26.bin",
+  21734
+ ],
+ "equipe-undercut": [
+  "equipe-undercut.99c78093.bin",
+  22090
+ ],
+ "equipe-undercut-bas": [
+  "equipe-undercut-bas.bc920fcc.bin",
+  22651
+ ],
+ "equipe-undercut-haut": [
+  "equipe-undercut-haut.ac3a61fe.bin",
+  20665
+ ],
+ "equipe-undercut-blanc": [
+  "equipe-undercut-blanc.bc839579.bin",
+  19802
+ ],
+ "equipe-waves": [
+  "equipe-waves.22b79710.bin",
+  8817
+ ],
+ "equipe-waves-bas": [
+  "equipe-waves-bas.f8d49734.bin",
+  9118
+ ],
+ "equipe-waves-haut": [
+  "equipe-waves-haut.9257afa0.bin",
+  7814
+ ],
+ "equipe-waves-blanc": [
+  "equipe-waves-blanc.24893b42.bin",
+  7488
+ ],
+ "equipe-afroCourt": [
+  "equipe-afroCourt.49de79f0.bin",
+  30974
+ ],
+ "equipe-afroCourt-bas": [
+  "equipe-afroCourt-bas.daabfa47.bin",
+  31099
+ ],
+ "equipe-afroCourt-haut": [
+  "equipe-afroCourt-haut.47d4e9b3.bin",
+  29290
+ ],
+ "equipe-afroCourt-blanc": [
+  "equipe-afroCourt-blanc.8fafec69.bin",
+  28489
+ ],
+ "equipe-bouclesCourt": [
+  "equipe-bouclesCourt.aa52f5da.bin",
+  27491
+ ],
+ "equipe-bouclesCourt-bas": [
+  "equipe-bouclesCourt-bas.e4a4e251.bin",
+  27574
+ ],
+ "equipe-bouclesCourt-haut": [
+  "equipe-bouclesCourt-haut.93eda5bf.bin",
+  25727
+ ],
+ "equipe-bouclesCourt-blanc": [
+  "equipe-bouclesCourt-blanc.a16a75f5.bin",
+  24736
+ ],
+ "equipe-twists": [
+  "equipe-twists.f8c46d43.bin",
+  27269
+ ],
+ "equipe-twists-bas": [
+  "equipe-twists-bas.cb260393.bin",
+  27424
+ ],
+ "equipe-twists-haut": [
+  "equipe-twists-haut.c820b717.bin",
+  25652
+ ],
+ "equipe-twists-blanc": [
+  "equipe-twists-blanc.85a34eb6.bin",
+  24889
+ ],
+ "equipe-crete": [
+  "equipe-crete.6da103c2.bin",
+  23534
+ ],
+ "equipe-crete-bas": [
+  "equipe-crete-bas.0b56dd79.bin",
+  25642
+ ],
+ "equipe-crete-haut": [
+  "equipe-crete-haut.1a0d7fc0.bin",
+  24233
+ ],
+ "equipe-crete-blanc": [
+  "equipe-crete-blanc.1d1c34f0.bin",
+  23357
+ ],
+ "equipe-afro": [
+  "equipe-afro.34a6b530.bin",
+  34618
+ ],
+ "equipe-boucles": [
+  "equipe-boucles.58e63fd1.bin",
+  26308
+ ],
+ "equipe-tresses": [
+  "equipe-tresses.a9f0fcec.bin",
+  23603
+ ],
+ "equipe-locks": [
+  "equipe-locks.cd72b11c.bin",
+  20782
+ ],
+ "equipe-long": [
+  "equipe-long.c93dd538.bin",
+  20943
+ ],
+ "equipe-miLong": [
+  "equipe-miLong.aa1d9627.bin",
+  20780
+ ],
+ "equipe-carre": [
+  "equipe-carre.7ccfdb06.bin",
+  20340
+ ],
+ "equipe-queue": [
+  "equipe-queue.f3037fda.bin",
+  20059
+ ],
+ "equipe-chignon": [
+  "equipe-chignon.4d7d71ff.bin",
+  21443
+ ],
+ "equipe-mulet": [
+  "equipe-mulet.e4f85db7.bin",
+  21101
+ ]
+}

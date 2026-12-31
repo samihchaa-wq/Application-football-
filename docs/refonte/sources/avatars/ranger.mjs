@@ -1,73 +1,19 @@
 /* Range les volumes, les cheveux et les gestes en petits fichiers compressés, un par besoin.
      node docs/refonte/sources/avatars/ranger.mjs <matières premières> <dossier des outils>
-   Matières premières et outils : voir LISEZ-MOI.md. Sorties : web/avatars/*.bin, et leur liste, manifeste.json, ici.
-   Un fichier = [taille de l'entête][entête JSON : P les volumes, D les données][blocs], le tout en gzip. `moteur/reserve.js` les relit.
-   Son nom porte l'empreinte de son contenu : un fichier qui change change de nom, les autres restent dans le téléphone. */
+   Matières premières et outils : voir LISEZ-MOI.md. Sorties : web/avatars/*.bin, et leur liste, manifeste.json, ici. */
 import fs from 'node:fs';
 import path from 'node:path';
-import zlib from 'node:zlib';
-import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { bloc, dec, ecarts, etagere, oct, plans, tableau } from './paquet.mjs';
 
-const ICI = path.dirname(fileURLToPath(import.meta.url)),
-  SORTIE = path.join(ICI, '../../../../web/avatars'),
-  [, , MATIERES, OUTILS] = process.argv;
+const [, , MATIERES, OUTILS] = process.argv;
 if (!OUTILS) throw new Error('node ranger.mjs <matières premières> <dossier des outils>');
 const { MeshoptEncoder, MeshoptSimplifier } = createRequire(path.resolve(OUTILS, 'x.js'))('meshoptimizer');
 await MeshoptEncoder.ready;
 await MeshoptSimplifier.ready;
 MeshoptSimplifier.useExperimentalFeatures = true;
 const lire = (nom) => JSON.parse(fs.readFileSync(path.join(MATIERES, nom + '.json'), 'utf8'));
-const dec = (s, Type) => {
-  const b = Buffer.from(s, 'base64');
-  return new Type(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
-};
 
-/* ---------- l'écriture serrée : un nombre ressemble au précédent, on garde les écarts */
-let blocs = [];
-const bloc = (a) => {
-  const place = blocs.reduce((s, x) => s + x.length, 0);
-  blocs.push(Buffer.from(a.buffer, a.byteOffset, a.byteLength));
-  return [place, a.byteLength];
-};
-/* 16 bits, k colonnes : l'écart d'une ligne à l'autre, octets faibles puis octets forts */
-const plans = (Q, n, k) => {
-  const o = new Uint8Array(n * k * 2);
-  for (let c = 0; c < k; c++) {
-    let p = 0;
-    for (let i = 0; i < n; i++) {
-      const v = Q[i * k + c];
-      let d = (v - p) & 65535;
-      p = v;
-      d = d & 32768 ? ~(d << 1) & 65535 : (d << 1) & 65535;
-      o[c * 2 * n + i] = d & 255;
-      o[(c * 2 + 1) * n + i] = d >> 8;
-    }
-  }
-  return o;
-};
-const ecarts = (a) => {
-  const o = new Uint8Array(a.length);
-  let p = 0;
-  for (let i = 0; i < a.length; i++) {
-    o[i] = (a[i] - p) & 255;
-    p = a[i];
-  }
-  return o;
-};
-/* une direction sur deux nombres de 12 bits */
-const oct = (x, y, z) => {
-  const l = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1;
-  let a = x / l,
-    b = y / l;
-  if (z < 0) {
-    const t = (1 - Math.abs(b)) * (a < 0 ? -1 : 1);
-    b = (1 - Math.abs(a)) * (b < 0 ? -1 : 1);
-    a = t;
-  }
-  return [Math.round(a * 2047), Math.round(b * 2047)];
-};
 const VIDE = 0xffffffff;
 
 /* ---------- un volume. La tête d'abord : les coupes se repèrent sur l'ordre de ses points */
@@ -255,18 +201,6 @@ function allege(p, [cible, poids]) {
   };
 }
 
-/* ---------- les données : chaque tableau = {b: [place, longueur], t: genre, k: colonnes, e: écarts} */
-const GENRES = { u16: Uint16Array, i16: Int16Array, i8: Int8Array, u8: Uint8Array };
-function tableau(s, t, k, e) {
-  const a = typeof s === 'string' ? dec(s, GENRES[t]) : s,
-    n = a.length / k;
-  if (t === 'u16' || t === 'i16')
-    return { b: bloc(plans(new Uint16Array(a.buffer, a.byteOffset, a.length), n, k)), t, k };
-  const o = new Uint8Array(a.length),
-    u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
-  for (let i = 0; i < n; i++) for (let c = 0; c < k; c++) o[c * n + i] = u[i * k + c];
-  return { b: bloc(e ? ecarts(o) : o), t, k, ...(e ? { e: 1 } : {}) };
-}
 const guides = (g) => ({
   n: g.n,
   nt: g.nt,
@@ -284,20 +218,8 @@ const brins = (k) => ({
   ...(k.peau ? { peau: { b: bloc(surTete(k.peau, 1)), t: 'u8', k: 1, e: 1 } } : {}),
 });
 
-/* ---------- écrire un fichier */
-const manifeste = {};
-fs.mkdirSync(SORTIE, { recursive: true });
-for (const f of fs.readdirSync(SORTIE)) if (f.endsWith('.bin')) fs.unlinkSync(path.join(SORTIE, f));
-function ecris(nom, { P = {}, D = {} }) {
-  const entete = Buffer.from(JSON.stringify({ P, D })),
-    taille = Buffer.alloc(4);
-  taille.writeUInt32LE(entete.length);
-  const z = zlib.gzipSync(Buffer.concat([taille, entete, ...blocs]), { level: 9 });
-  blocs = [];
-  const fichier = `${nom}.${createHash('sha256').update(z).digest('hex').slice(0, 8)}.bin`;
-  fs.writeFileSync(path.join(SORTIE, fichier), z);
-  manifeste[nom] = [fichier, z.length];
-}
+/* les pièces des joueurs vus en petit (equipe…) viennent d'ailleurs : legers.mjs */
+const { ecris, fini } = etagere((f) => !f.startsWith('equipe'));
 const triangles = (P) => P.reduce((s, p) => s + p.t / 3, 0);
 
 {
@@ -364,6 +286,4 @@ for (const f of fs.readdirSync(MATIERES).sort()) {
     });
   }
 }
-fs.writeFileSync(path.join(ICI, 'manifeste.json'), JSON.stringify(manifeste, null, 1) + '\n');
-for (const [n, [, t]] of Object.entries(manifeste)) console.log(n.padEnd(22), (t / 1024).toFixed(0).padStart(5), 'Ko');
-console.log('total', (Object.values(manifeste).reduce((s, x) => s + x[1], 0) / 1024).toFixed(0), 'Ko');
+fini('manifeste.json');

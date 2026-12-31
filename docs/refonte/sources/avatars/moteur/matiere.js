@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { SH } from './lumiere.js';
+import { DEROULE as DER } from './deroule.js';
 /* La lumière est celle des dessins, mesurée puis cuite dans la matière : elle suit la caméra, et ne coûte presque rien au téléphone.
    oc = ombres douces cuites par point : creux, ciel, ombre portée d'en haut */
 const S = {};
@@ -20,7 +21,7 @@ const img = (u, w, h) => {
   t.needsUpdate = true;
   return t;
 };
-/* elles arrivent avec la tête : à poser avant la première matière */
+/* elles arrivent avec la tête : à poser avant la première matière. Vu en petit, un joueur n'en demande que quelques-unes */
 const IM = {};
 let CHEV;
 export function poseLumieres(L) {
@@ -36,7 +37,7 @@ export function poseLumieres(L) {
     ['chevD', 64, 64],
     ['chevR', 64, 64],
   ])
-    IM[k] = img(L[k], w, h);
+    if (L[k]) IM[k] = img(L[k], w, h);
   CHEV = L.chev;
 }
 const f4 = (x) => x.toFixed(4);
@@ -91,18 +92,8 @@ const mesure = (cl, vis) =>
         : 'outgoingLight=vec3(0.);',
   })[globalThis.VUE] || '';
 /* ---------- peindre le visage à plat, pour les joueurs vus en petit : la peau est déroulée comme une étiquette autour de la tête.
-   l'appareil photo est posé dans le repère de la tête, uCuT = tour (0, 1, -1 : les bords se recollent derrière). La même formule sert à poser l'image sur la tête légère (deroule) */
+   l'appareil photo est posé dans le repère de la tête, uCuT = tour (0, 1, -1 : les bords se recollent derrière). La même formule que deroule.js */
 export const CUIT = { t: { value: 0 }, px: { value: 1 / 1024 } };
-const DER = [0.02, 0.7, -0.272, 0.476]; /* axe, part serrée devant, bas, hauteur */
-export function deroule(x, y, z, s = 0) {
-  let a = Math.atan2(x, z + DER[0]);
-  if (s && a * s < 0 && z < -0.05) a += s * 2 * Math.PI;
-  const g = a < 0 ? -1 : 1,
-    t = Math.abs(a) / Math.PI,
-    f = (q) => (q > 1 ? 2 - f(2 - q) : DER[1] * (1 - (1 - q) * (1 - q)) + (1 - DER[1]) * q);
-  return [0.5 + 0.5 * g * f(t), (y - DER[2]) / DER[3]];
-}
-export const DEROULE = DER;
 const uvG = `vec2 deroule(vec3 q,float tour){float a=atan(q.x,q.z+${DER[0]});if(tour*a<0.)a+=tour*6.2831853;vec2 d=vec2(a<0.?-1.:1.,abs(a)/3.14159265);float t=d.y>1.?2.-d.y:d.y,f=${DER[1].toFixed(3)}*(1.-(1.-t)*(1.-t))+${(1 - DER[1]).toFixed(3)}*t;return vec2(.5+.5*d.x*(d.y>1.?2.-f:f),(q.y-(${DER[2]}))/${DER[3]});}`;
 /* un poil n'a pas d'épaisseur sur l'image : on l'ouvre dans le plan de la peau, au moins d'un demi-point */
 const cuirePoil = `vec3 tg=normalize(mat3(modelViewMatrix)*aTg.xyz),E=normalize(vec3(q.x,0.,q.z+${DER[0]})),Bt=cross(tg,E);Bt/=max(length(Bt),.3);float t=aVj.z,l=aLa*510e-6*mix(.7,1.,smoothstep(0.,.2,t))*mix(1.,uFin,smoothstep(.45,1.,t)),l2=max(l,${DER[3]}*uCuX*.6);vBr=vec4(sign(aTg.w),t,aVj.w,l/l2);vTg=tg;q+=Bt*sign(aTg.w)*l2;{float ao=(aVi.x+aVi.y+aVi.z*1.5+aVi.w*.5+aVj.x+aVj.y)/6.;vOc=vec3(ao,1.,mix(ao,1.,.5));}`;
