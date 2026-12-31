@@ -280,6 +280,11 @@ export class Fabrique {
       );
       pose(P, orientations(P, I), I, deforme(me.t), 'bandeau');
     }
+    if (c.casquette) {
+      const { P, I, R } = casquette();
+      pose(P, orientations(P, I), I, deforme(me.c), 'casquette');
+      L.at(-1).R = R;
+    }
     return L;
   }
 
@@ -309,6 +314,60 @@ export class Fabrique {
     const n = K.peint.length / 3;
     return [0, 1, 2].map((i) => K.peint.subarray(i * n, (i + 1) * n));
   }
+}
+/* une casquette : la calotte, sept millimètres au-dessus du crâne, puis la visière, un peu tombante sur les côtés.
+   R dit à la matière où elle est : le panneau, la hauteur, et 1 sur la visière */
+function casquette() {
+  const T = 30,
+    R = 6,
+    V = 12,
+    /* le crâne, avant la forme du visage : son milieu, et ses demi-tailles */
+    [Y0, Z0, X, Z, H] = [0.036, 0.005, 0.135, 0.14, 0.169],
+    P = [],
+    I = [],
+    re = [],
+    /* le bord : au-dessus des sourcils devant, sur la nuque derrière */
+    bord = (a) => 0.044 + 0.018 * Math.cos(a) + 0.006 * Math.cos(2 * a),
+    point = (a, k) => {
+      /* le devant est plus droit que l'arrière */
+      const d = Math.max(0, Math.cos(a)) ** 2,
+        n = 0.8 - 0.2 * d,
+        e0 = Math.asin(Math.max(0, (bord(a) - Y0) / H) ** (1 / n)),
+        e = e0 + (Math.PI / 2 - e0) * k,
+        c = Math.cos(e) ** n;
+      return [X * c * Math.sin(a), Y0 + H * Math.sin(e) ** n, Z0 + (Z + 0.005 * d) * c * Math.cos(a)];
+    };
+  for (let j = 0; j <= R; j++)
+    for (let i = 0; i <= T; i++) {
+      P.push(...point((i / T) * 2 * Math.PI, j / R));
+      re.push((i / T) * 6, j / R, 0);
+    }
+  for (let j = 0; j < R; j++)
+    for (let i = 0; i < T; i++) {
+      const a = j * (T + 1) + i,
+        h = a + T + 1;
+      I.push(a, a + 1, h);
+      if (j < R - 1) I.push(a + 1, h + 1, h);
+    }
+  const v0 = P.length / 3;
+  for (let j = 0; j < 4; j++)
+    for (let i = 0; i <= V; i++) {
+      const u = (i / V) * 2 - 1,
+        r = point(u * 0.92, 0.02),
+        f = j / 3;
+      P.push(
+        r[0] * (1 - 0.14 * f),
+        r[1] + 0.002 - f * (0.002 + 0.02 * u * u) - 0.004 * f * f,
+        r[2] - 0.002 + f * (0.072 * Math.sqrt(1 - u * u * 0.97) + 0.002),
+      );
+      re.push(u, f, 1);
+    }
+  for (let j = 0; j < 3; j++)
+    for (let i = 0; i < V; i++) {
+      const a = v0 + j * (V + 1) + i;
+      I.push(a, a + V + 1, a + 1, a + 1, a + V + 1, a + V + 2);
+    }
+  return { P: Float32Array.from(P), I, R: Float32Array.from(re) };
 }
 /* l'orientation de chaque point d'une surface */
 function orientations(P, I) {

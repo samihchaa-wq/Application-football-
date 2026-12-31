@@ -82,7 +82,7 @@ function matFigure(u, noms) {
     vtx: `vRest=aRepos;vZ=aZ;vBras=0.;
      if(aZ>1.5&&aZ<2.5){vec4 e=vec4(greaterThan(abs(skinIndex-${iG}.),vec4(.5)))*vec4(greaterThan(abs(skinIndex-${iD}.),vec4(.5)));vBras=dot(skinWeight,1.-e);}
      else if(aZ>.5&&aZ<1.5){float g=dot(vec3(abs(aRepos.x),aRepos.yz)-uGantA,uGantD);if(uGant>.5)transformed+=objectNormal*.0048*smoothstep(-.044,-.036,g);if(uSurv.x>.5)transformed+=objectNormal*.010*(1.-smoothstep(-.036,-.022,g));}
-     else if(uSurv.y>.5){if(aZ>12.5)transformed+=objectNormal*mix(.014,.034,smoothstep(.50,.64,aRepos.y));else if(aZ>4.5&&aZ<5.5)transformed+=objectNormal*.014*smoothstep(.09,.15,aRepos.y);}`,
+     else if(uSurv.y>.5){if(aZ>12.5)transformed+=objectNormal*.034;else if(aZ>4.5&&aZ<5.5)transformed+=objectNormal*.014*smoothstep(.09,.15,aRepos.y)*smoothstep(.47,.38,aRepos.y);}`,
     fv: 'if(aZ>1.5&&aZ<2.5){vec4 q=projectionMatrix*(mvPosition+vec4(0.,0.,.050*(1.-smoothstep(.965,1.06,vRest.y)),0.));gl_Position.z=q.z/q.w*gl_Position.w;}',
     frag0:
       'varying float vZ,vBras;uniform sampler2D uVis,uNumT;uniform vec4 uOeil;uniform float uClin,uRose,uMotif,uSm,uGant,uCha;uniform vec2 uSurv;uniform vec3 uGantA,uGantD,uGantC,uPeau,uM1,uM2,uC3,uS1,uS2,uCh1,uCh2,uB1,uB3,uLu,uChe,uBan,uCas,uChaC,uDos,uNumC,uNumO;vec2 uvT=vec2(0.);float bd(float d,float w){return smoothstep(-w,w,d);}' +
@@ -100,7 +100,8 @@ function matFigure(u, noms) {
      else if(vZ<3.5)diffuseColor.rgb=uC3;
      else if(vZ<4.5)${ren(shortFrag, ['uS1', 'uS2', 'uSm'])}
      else if(vZ<5.5){if(uSurv.y>.5){float a=atan(abs(vRest.x)-.135-(.505-vRest.y)*.1,vRest.z-.098+(.505-vRest.y)*.137);diffuseColor.rgb=mix(uS1,uS2,bd(.24-abs(a-1.62),pz*10.)*uSm);}else ${ren(chaussetteFrag, ['uCh1', 'uCh2', 'uSm'])}}
-     else if(vZ<6.5)diffuseColor.rgb=uB1;else if(vZ<7.5)diffuseColor.rgb=uB3;else if(vZ<8.5)diffuseColor.rgb=uLu;else if(vZ<9.5)diffuseColor.rgb=vec3(.012,.014,.020);else if(vZ<10.5)diffuseColor.rgb=uChe*.62;else if(vZ<11.5)diffuseColor.rgb=uBan;else diffuseColor.rgb=uCas;`,
+     else if(vZ<6.5)diffuseColor.rgb=uB1;else if(vZ<7.5)diffuseColor.rgb=uB3;else if(vZ<8.5)diffuseColor.rgb=uLu;else if(vZ<9.5)diffuseColor.rgb=vec3(.012,.014,.020);else if(vZ<10.5)diffuseColor.rgb=uChe*.62;else if(vZ<11.5)diffuseColor.rgb=uBan;
+     /* la casquette : ses six coutures, son bouton, le pli de la visière */else{float k=vRest.z>.5?smoothstep(.0,.10,vRest.y):min(smoothstep(0.,.05+fwidth(vRest.x),abs(fract(vRest.x+.5)-.5)/max(1.-vRest.y,.2)),1.-.6*step(.93,vRest.y));diffuseColor.rgb=uCas*mix(.62,1.,k);}`,
   });
 }
 
@@ -143,7 +144,7 @@ export class Modele {
       const b = D.corps[i];
       ajoute(b.mat === 'peau' ? b.zone : b.mat, b.n, p, b.no, b.i, { r: b.r, oc: b.oc, si: b.si, sw: b.sw });
     });
-    for (const o of r.objets) ajoute(o.z, o.P.length / 3, o.P, o.N, o.I);
+    for (const o of r.objets) ajoute(o.z, o.P.length / 3, o.P, o.N, o.I, { r: o.R });
     for (const [g, z] of lunettes(D, c, r.branches)) {
       const A = g.attributes;
       ajoute(

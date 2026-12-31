@@ -99,7 +99,7 @@ const CORPS = {
   short: [260, 0.35],
   bras: [640, 0.35],
   jambe: [180, 0.3],
-  chaussette: [150, 0.3],
+  chaussette: [200, 0.3],
   col: [200, 0.3],
   semelle: [110, 0.2],
   chaussure: [340, 0.3],
@@ -126,7 +126,7 @@ export function corps(M, pieces) {
           z = P[i + 2],
           e =
             p.zone === 'jambe'
-              ? 0.011 * lisse(0.59, 0.625, y) + 0.007 * lisse(0.462, 0.43, y)
+              ? 0.011 * lisse(0.59, 0.625, y) + 0.014 * lisse(0.478, 0.446, y)
               : 0.009 * lisse(0.15, 0.115, (x / 0.943 - 0.185) * 0.3547 - (y - 1.335) * 0.9238 - (z - 0.045) * 0.1444);
         for (let c = 0; c < 3; c++) P[i + c] -= N[i + c] * e;
       }
