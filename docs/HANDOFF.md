@@ -20,16 +20,17 @@
 **Demande de Samih** : garder les mêmes fonctions, mais refaire corps, têtes, mouvements et ballon. « Du pur réalisme » pour le ballon et les mouvements. Pour la tête : « fais simple : un visage », puis on choisit chaque partie.
 
 - **Style visé** : une planche de huit visages envoyée par Samih (« Je veux ces styles »). Ne jamais annoncer que c'est ressemblant tant que l'écart se voit (« quasi identique ? Tout est une pâle copie »).
-- **Refusés** : visages modelés à la main ou très détaillés ; cheveux en « boudins » ou en « casques playmobil » ; poils « en pack » ; barbes « que personne n'a ».
+- **Refusés** : visages modelés à la main ou très détaillés ; cheveux en « boudins » ou en « casques playmobil » ; poils « en pack », « sensation de pâtés, pas de netteté » ; barbes et sourcils « qui n'existent pas ».
 - **Acquis** : « De face le visage est juste incroyable ». Ne plus y toucher.
 - **Fait** : la [page privée](https://claude.ai/artifact/FuhYvVDhnE5bCFkBEWKeb6), un visage et 129 choix. 25 coupes (classiques d'abord) avec dégradés, 9 barbes, cheveux et poils dessinés un par un, profil repris. Vues Face, Profil, En pied et À 20.
 - **Barbes gardées** : 3 jours, 10 jours, courte nette, courte dégradée, moyenne, pleine, bouc relié, bouc et moustache séparés, moustache. Les autres ont été retirées à sa demande.
+- **Sourcils et barbes refaits le 31 décembre**, après son refus : chaque poil est tracé un par un sur la peau, puis gardé dans une image très fine lue par la peau. Net de près, même quand l'appareil ralentit ; presque rien à dessiner en plus. Barbes longues : volume lisse et quelques vrais brins au bord. La patte se fond dans les coupes dégradées. Le visage, les coupes et les réglages n'ont pas changé.
 - **Compromis choisi avec Samih** : pleine qualité quand l'avatar est grand, version légère quand il est petit, car la brésilienne peut montrer 20 joueurs. Le visage y devient une petite image, le corps passe à environ 4 200 triangles, les cheveux à 4 800 au plus. Vingt joueurs : environ 190 000 triangles, contre 465 000 pour l'accueil actuel.
-- **Pas vérifié** : un vrai téléphone. Ici, sans carte graphique, le nouveau rond et l'accueil actuel vont à peu près à la même vitesse à taille égale : ne pas annoncer un gain. Changer de barbe, de nez ou de forme de visage bloque encore la page une fraction de seconde.
+- **Pas vérifié** : un vrai téléphone. Ici, sans carte graphique, le nouveau rond et l'accueil actuel vont à peu près à la même vitesse à taille égale : ne pas annoncer un gain. La finesse des cheveux baisse maintenant très peu quand l'appareil peine : c'est l'image qui perd d'abord en précision.
 - **Reste, après accord** : jonglage, brésilienne et gestes ; document de conception, puis plan, puis l'appli. Idée, pas encore décidée : fabriquer la version légère une seule fois, quand un joueur modifie son avatar, puis la ranger pour que les autres la téléchargent. Garder les réglages déjà choisis par les joueurs (`lib/features/avatar/domain/avatar.dart`). Bras très écartés, la manche tire encore sur le maillot.
 - **Pour reprendre** : tout l'atelier est à côté de la page privée, dans `sources.json` (mode d'emploi en tête), `matieres.json` et `matieres2.json`. Aucun fichier de l'appli n'a changé.
 - **Vrais gestes** : le [pack gratuit d'Anderson Rohr](https://andersonrohr.gumroad.com/l/mocap_pack5) contient 21 mouvements de foot relevés sur un joueur, dont 3 de jonglage. Usage commercial permis, revente et redistribution interdites : ne jamais déposer ses fichiers bruts dans ce dépôt public. Il demande un e-mail, donc c'est Samih qui le télécharge. Pas encore essayé.
-- **Attend Samih** : son avis sur les coupes et les barbes, et le nombre d'images par seconde affiché dans la vue À 20 sur son téléphone. Aucun code d'appli avant son accord.
+- **Attend Samih** : son avis sur les nouveaux sourcils et barbes, puis le jonglage (déjà demandé : « passe aux mouvements et au jonglage maintenant »). Aussi le nombre d'images par seconde affiché dans la vue À 20 sur son téléphone. Aucun code d'appli avant son accord.
 
 ## Essai « touche à tout » du 28 décembre (PR #667)
 
