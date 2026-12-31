@@ -488,9 +488,12 @@ void main() {
     await tester.pump();
 
     expectNotOnScreen(tester, 'Terminés');
+    // Selon la date du jour, la liste s'arrête parfois pendant qu'un mois
+    // pousse le précédent : l'en-tête est alors décalé, de moins que sa hauteur.
+    final entete = headerRect(tester, 'À venir');
     expect(
-      headerRect(tester, 'À venir').top,
-      tester.getRect(scrollable).top,
+      (entete.top - tester.getRect(scrollable).top).abs(),
+      lessThan(entete.height),
     );
 
     await disposeCalendar(tester);
