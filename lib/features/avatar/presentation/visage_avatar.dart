@@ -5,6 +5,7 @@ import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/logging/app_logger.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/avatar/domain/avatar.dart';
+import 'package:petit_filet/features/avatar/domain/avatar_ancien.dart';
 import 'package:petit_filet/features/avatar/presentation/visage_dessin_stub.dart'
     if (dart.library.js_interop) 'package:petit_filet/features/avatar/presentation/visage_dessin_web.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
@@ -43,7 +44,7 @@ class _VisageAvatarState extends State<VisageAvatar> {
     final kit = JerseyOption.france.kit;
     final g = widget.gardien;
     final traits = {
-      ...widget.avatar.versDessin(),
+      ...ancienDessin(widget.avatar),
       'm': colorToHex(g ? kit.goalkeeperBody : kit.body).toLowerCase(),
       'f': colorToHex(g ? kit.goalkeeperTrim : kit.trim).toLowerCase(),
       'p': (g ? kit.goalkeeperPattern : kit.pattern).index,

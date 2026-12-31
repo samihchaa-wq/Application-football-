@@ -87,7 +87,6 @@ extension _ProfilNuit on _ProfilePageState {
                   MaterialPageRoute<void>(
                     builder: (_) => MonAvatarPage(
                       depart: avatar,
-                      joueur: p?.id ?? 'moi',
                       gardien: p?.isGoalkeeper == true,
                     ),
                   ),

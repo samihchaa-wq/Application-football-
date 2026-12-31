@@ -3,20 +3,24 @@ import 'dart:js_interop_unsafe';
 
 import 'package:web/web.dart' as web;
 
-/// Les fichiers du dossier `web/pelouse`, téléchargés seulement quand un écran
-/// en a besoin, une seule fois, dans l'ordre demandé.
+/// Les dessins en 3D (`web/pelouse`, `web/avatars`), téléchargés seulement
+/// quand un écran en a besoin, une seule fois, dans l'ordre demandé.
 abstract final class PelouseJs {
   static final _charges = <String, Future<void>>{};
 
+  static const _trois = 'pelouse/trois.js';
   static const _modele = [
-    'socle.js',
-    'trois.js',
-    'terrain.js',
-    'horloge.js',
-    'scene3d.js',
+    'pelouse/socle.js',
+    _trois,
+    'pelouse/terrain.js',
+    'pelouse/horloge.js',
+    'pelouse/scene3d.js',
   ];
-  static const scene = [..._modele, 'pont.js'];
-  static const visage = [..._modele, 'visage.js'];
+  static const scene = [..._modele, 'pelouse/pont.js'];
+  static const visage = [..._modele, 'pelouse/visage.js'];
+
+  /// Le personnage de « Mon avatar ».
+  static const avatar = [_trois, 'avatars/moteur.js'];
 
   static Future<void> charge(List<String> fichiers) async {
     for (final f in fichiers) {
@@ -28,7 +32,7 @@ abstract final class PelouseJs {
     final version =
         globalContext.getProperty<JSString?>('AS_GRINTA_WEB_VERSION'.toJS);
     final script = web.HTMLScriptElement()
-      ..src = 'pelouse/$fichier'
+      ..src = '$fichier'
           '${version == null ? '' : '?v=${Uri.encodeComponent(version.toDart)}'}';
     final fini = script.onLoad.first;
     final rate = script.onError.first.then<void>((_) {

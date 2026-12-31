@@ -12,19 +12,8 @@ class AvatarRepository {
   Future<Avatar> lisLeMien() async =>
       Avatar.fromJson(await _client.rpc('get_my_avatar'));
 
-  Future<void> garde(Avatar a) => _client.rpc(
-        'set_my_avatar',
-        params: {
-          'p_peau': a.peau,
-          'p_coupe': a.coupe,
-          'p_cheveux': a.cheveux,
-          'p_barbe': a.barbe,
-          'p_taille': a.taille,
-          'p_corpulence': a.corpulence,
-          'p_epaules': a.epaules,
-          'p_traits': a.traits.valeurs,
-        },
-      );
+  Future<void> garde(Avatar a) =>
+      _client.rpc('set_my_avatar', params: {'p_look': a.rangs});
 
   /// Le niveau de jonglage : un par badge « Jongle niveau » gagné, avec les
   /// mêmes seuils que l'accueil.

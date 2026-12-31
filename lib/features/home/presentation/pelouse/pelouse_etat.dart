@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/features/avatar/domain/avatar.dart';
+import 'package:petit_filet/features/avatar/domain/avatar_ancien.dart';
 
 /// Un joueur sur la pelouse de l'accueil.
 @immutable
@@ -28,7 +29,7 @@ class PelouseJoueur {
   Map<String, Object> toJson() => {
         'id': id,
         'nom': nom,
-        ...avatar.versDessin(),
+        ...ancienDessin(avatar),
         'niv': niveau,
         'gb': gardien,
         'att': attend,
