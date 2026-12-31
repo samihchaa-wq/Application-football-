@@ -15,20 +15,20 @@
 - **Migration `20261229100000`** : pas appliquée en ligne. À la mise en ligne, tous les clubs passent sur « Une seule photo » : le maillot dessiné disparaît jusqu'à ce que l'administrateur le choisisse.
 - **Attend Samih** : son avis sur les images, puis « fusionne ».
 
-## Nouveaux avatars (30 décembre, branche `claude/eager-volta-0k2jlx`)
+## Nouveaux avatars (30 et 31 décembre, branche `claude/eager-volta-0k2jlx`)
 
-**Demande de Samih** : garder les mêmes fonctions, mais refaire corps, têtes, mouvements et ballon. Copier le **style** de son image, pas le personnage : « un visage simplifié et un corps cohérent mais ultra bien fini ». Personnaliser davantage tête, coupe, barbe, lunettes, yeux, forme du visage. « Du pur réalisme » pour le ballon et les mouvements.
+**Demande de Samih** : garder les mêmes fonctions, mais refaire corps, têtes, mouvements et ballon. « Du pur réalisme » pour le ballon et les mouvements. Pour la tête : « fais simple : un visage », puis on choisit peau, forme, yeux, nez, bouche, sourcils, oreilles, coupe, barbe et couleurs.
 
-- **Refusés** : le premier essai (« très loin »), les visages modelés à la main (« immonde »), puis l'idée de visages très détaillés, avec plis et peau réaliste (« Oula pas du tout. Reste simple mais expressif »). Ne pas y revenir.
-- **Son avis sur les huit joueurs** : « Ça me plaît », mais des visages sans expression, « on dirait des robots morts ». Il précise : la vie « pas dans le mouvement mais dans le visage ».
-- **Montré, sans réponse encore** : les mêmes huit joueurs et joueuses inventés, en 3D, avec chacun son expression, tenue même à l'arrêt : regard tourné vers celui qui regarde, sourcils inégaux, bouche franche, peau lisse. Seul mouvement ajouté au visage : un clignement de temps en temps. À voir sur la [page privée de Samih](https://claude.ai/artifact/FuhYvVDhnE5bCFkBEWKeb6). Aucun fichier de l'appli n'a changé.
-- **Méthode** : dessins puis volumes faits ici par deux modèles libres (FLUX.2 klein 4B, licence Apache 2.0 ; TripoSG, licence MIT), nettoyés ensuite par calcul. Coupes et barbes entièrement calculées. Yeux, paupières, sourcils et bouche sont des formes simples que l'on déplace : une expression tient en une ligne de réglages, et elle suit la forme du visage, la barbe et les lunettes. Aucun module à acheter, rien d'envoyé dehors.
-- **Pour reprendre** : tout l'atelier est rangé à côté de la page, dans `sources.json` (programmes, mode d'emploi en tête) et `matieres.json` (volumes et dessins).
-- **Vérifié en photos** : les huit joueurs avec leur expression, de face, de trois quarts et de profil ; page de 320 à 1600 points de large ; sans 3D, elle montre des photos ; aucune erreur, aucune demande vers l'extérieur.
-- **Pas vérifié** : un vrai téléphone ; les expressions avec les autres formes d'yeux, de bouche et de visage que celles des huit joueurs.
-- **Reste, après accord** : 1. brancher toute la personnalisation (il manque trois coupes : Court, Crête, Bandeau) ; 2. jonglage, brésilienne et gestes avec ce corps ; 3. une version légère pour l'accueil, car un joueur pèse ici environ 100 000 triangles. À savoir : bras très écartés, la manche tire encore sur le maillot ; à refaire avant les mouvements.
+- **Style visé** : une planche de huit visages envoyée par Samih (« Je veux ces styles »). Ne jamais annoncer que c'est ressemblant tant que l'écart se voit (« quasi identique ? Tout est une pâle copie »).
+- **Refusés** : les visages modelés à la main, les visages très détaillés, « Reste simple mais expressif ».
+- **Acquis** : « De face le visage est juste incroyable ». Ne plus y toucher. Le profil a été repris après « une cata », le crâne réduit après « vraiment grand non ? », la tache dans la nuque enlevée. Samih n'a pas encore redonné son avis sur ces trois points.
+- **Cheveux, en cours** : « des boudins », puis « des casques playmobil », sans « aucune variation d'épaisseur de tonte ». Deux coupes refaites en modèle, `court` et `raie` : tempes et nuque tondues, longueur qui monte vers le dessus, bord fondu dans la peau, mèches détachées. Montrées à Samih, avis attendu.
+- **Reste sur la tête** : 1. les autres coupes sur ce modèle, classiques d'abord, loufoques à la fin, avec deux ou trois dégradés au choix ; 2. les barbes, calculées mais jamais regardées ; 3. les sourcils, poils commencés ; 4. la page « un visage + choix », à refaire avec ces cheveux et à alléger.
+- **Reste ensuite, après accord** : jonglage, brésilienne et gestes ; version légère pour l'accueil ; document de conception puis plan. Bras très écartés, la manche tire encore sur le maillot.
+- **Pour reprendre** : l'atelier à jour est rangé à côté de la [page privée](https://claude.ai/artifact/FuhYvVDhnE5bCFkBEWKeb6), dans `sources.json` (mode d'emploi en tête) et `matieres.json`. La page visible est encore l'ancienne version, avec les huit joueurs. Aucun fichier de l'appli n'a changé.
+- **Pas vérifié** : un vrai téléphone ; la fluidité avec les nouveaux cheveux ; ces cheveux en couleur claire ou sur peau foncée.
 - **Vrais gestes** : le [pack gratuit d'Anderson Rohr](https://andersonrohr.gumroad.com/l/mocap_pack5) contient 21 mouvements de foot relevés sur un joueur, dont 3 de jonglage. Usage commercial permis, revente et redistribution interdites : ne jamais déposer ses fichiers bruts dans ce dépôt public. Il demande un e-mail, donc c'est Samih qui le télécharge. Pas encore essayé.
-- **Attend Samih** : son avis sur ces visages. Aucun code d'appli avant son accord.
+- **Attend Samih** : son avis sur les deux coupes. Aucun code d'appli avant son accord.
 
 ## Essai « touche à tout » du 28 décembre (PR #667)
 
