@@ -56,8 +56,9 @@ Une seule demande de fusion, en brouillon, remplie étape par étape et mise en 
 1. **Mon avatar** : personnage, choix, jonglage seul, enregistrement, conversion.
 2. **Accueil** : les mêmes joueurs, le jeu de passes, la version légère.
 3. **Profil** : le visage.
-4. **Contrôles** : poids, vitesse, vieux téléphones, appareils sans 3D, tests, règles écrites mises à jour.
-5. **Avant / après montré à Samih**, puis son « oui », puis la mise en ligne.
+4. **Grand tri** : l'ancien personnage, ses gestes, leurs sources et leurs essais quittent le dépôt (« Il faudra aussi jeter ce qui ne sert plus », 31 décembre). Seulement ce que le nouveau remplace ; la liste est donnée à Samih.
+5. **Contrôles** : poids, vitesse, vieux téléphones, appareils sans 3D, tests, règles écrites mises à jour.
+6. **Avant / après montré à Samih**, puis son « oui », puis la mise en ligne.
 
 ## À surveiller
 

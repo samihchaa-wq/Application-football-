@@ -228,6 +228,8 @@ jobs:
             Cache-Control: public, max-age=31536000, immutable
           /main.dart.js
             Cache-Control: public, max-age=31536000, immutable
+          /avatars/*.bin
+            Cache-Control: public, max-age=31536000, immutable
           /assets/assets/images/*
             Cache-Control: public, max-age=86400, stale-while-revalidate=604800
           /assets/assets/fonts/*
