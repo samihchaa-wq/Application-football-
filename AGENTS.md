@@ -120,11 +120,23 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
   est retiré du code. Retour en arrière : annuler la fusion et republier.
 - **Série du moment** de l'équipe (victoires d'affilée, matchs sans défaite) :
   gardée dans Stats › Équipe, en haut de la bulle « Séries » (27/12).
-- **Jonglage de l'accueil** : la règle des niveaux du 24/12 fait foi
-  (`docs/refonte/ETAT.md`), sans bandeau ni chaussure de couleur (27/12).
+- **Jonglage de l'avatar** (31/12, remplace les règles des 24 et 29/12) : chaque
+  passage se découpe en réception, geste, renvoi, et le nombre de jongles les
+  compte tous. **Le ballon ne tombe jamais**, à aucun niveau.
+  - Niveau 1, au départ : un jongle du pied.
+  - Niveau 2, dès 10 jours : jusqu'à 2 jongles.
+  - Niveau 3, dès 20 jours : jusqu'à 3, avec cuisse et tête.
+  - Niveau 4, dès 50 jours : jusqu'à 4, avec talonnade, tour du monde, aile de
+    pigeon, ballon qui rebondit sur le pied posé.
+  - Niveau 5, dès 100 jours : jusqu'à 5, avec double tour, tours des deux pieds,
+    ballon sur le front. Un tour, même double, compte pour un jongle.
+  - Seulement des gestes qui se font vraiment dans une brésilienne (pas de
+    ciseau). Le niveau ne se voit ni à un bandeau ni aux chaussures (27/12).
 - **Mon avatar** : dans l'onglet Corps, il jongle seul sur la pelouse, à son
-  niveau ; les autres onglets gardent le gros plan fixe. Au premier niveau, il
-  sort parfois du cadre pour chercher son ballon : voulu, c'est drôle (29/12).
+  niveau ; les autres onglets gardent le gros plan.
+- **Un seul personnage** (31/12) : `docs/refonte/sources/avatars` fait celui de
+  « Mon avatar », de l'accueil et du Profil. Pleine qualité en grand, version
+  légère à vingt. Règles et limites : `docs/refonte/nouveaux-avatars.md`.
 - **Badges « jours sur l'appli »** : les quatre se font avec le nouveau
   design, pas plus tard. Celui qui en gagne un reçoit la notification
   « nouveau badge », comme pour les autres (27/12). Le compteur n'est pas

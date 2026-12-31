@@ -1,5 +1,5 @@
 import 'package:petit_filet/core/utils/club_time.dart';
-// L'accueil, comparé à docs/refonte/sources/1-accueil.
+// L'accueil, comparé à docs/refonte/valides/1-accueil.html.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';

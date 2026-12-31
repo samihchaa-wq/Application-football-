@@ -26,7 +26,7 @@
 - **Création et modification** — pas de cinq minutes, conservation d’une heure déjà saisie hors grille, maillot inchangé en passant de domicile à extérieur ou inversement. Modifier les convoqués du match et la saison de l’événement dans le formulaire. Enregistrer et rouvrir.
 - **Match complet** — créer, répondre depuis la cloche et le calendrier, remplir les places puis promouvoir un joueur en attente, composer et publier, attribuer le gardien, gérer les deux équipes, piloter le Live, changer un joueur, saisir puis corriger le score, voter et contrôler statistiques et pronostics. Vérifier le sens du score à l’extérieur. L’animation du score ne joue qu’à la première validation réussie.
 - **Autres parcours** — inscription et code expiré, récupération du compte, changement de club, invitations, absences, notifications, licences, dépenses, bilan et fin de saison. Pour factures, avoirs, remboursements et rôles du gestionnaire, utiliser des données d'essai sans transaction ni envoi réel.
-- **Brésilienne** — conserver le modèle du personnage. 11 réceptions, 17 gestes sur place, 17 renvois. Le niveau est un maximum, y compris une touche au niveau 5. Talonnade derrière le joueur sans demi-tour. Regarder les contacts, l’appui, la chute et le relevé au ralenti. Tester WebGL 2 **et** le secours 2D. Le second est plus simple et ne valide pas les personnages 3D. Sur appareil sans 3D, vérifier le mode effectif avant de juger les gestes.
+- **Brésilienne** — les personnages et les gestes ont été refaits le 31 décembre : [nouveaux avatars](../nouveaux-avatars.md). Le niveau est un maximum, y compris une touche au niveau 5 ; le ballon ne tombe jamais. Regarder les contacts et l’appui au ralenti. Tester avec la 3D **et** sans : sans elle, les joueurs sont des dessins simples, qui ne valident pas les personnages.
 
 ## Preuves et reproduction
 
@@ -35,12 +35,10 @@ Sur `efa452e`, les 8 contrôles sont verts. [Flutter](https://github.com/samihch
 Depuis la racine, avec les dépendances disponibles, dans une copie de travail propre, exécuter les vérifications utiles et réutiliser les résultats existants si le code est inchangé.
 
 ```bash
-node docs/refonte/sources/1-accueil/essais/bresilienne.cjs
-node docs/refonte/sources/1-accueil/essais/mouvement.cjs
-flutter test test/core/nuit/fiche_mouvement_test.dart test/architecture/nouveau_design/reglages_club_test.dart test/architecture/nouveau_design/profil_test.dart
+flutter test test/web/pelouse_test.dart test/core/nuit/fiche_mouvement_test.dart test/architecture/nouveau_design/reglages_club_test.dart test/architecture/nouveau_design/profil_test.dart
 ```
 
-Les deux essais Node couvrent 25 000 séquences, 537 passes simulées et 20 390 poses bilatérales échantillonnées à 120 Hz. Ils testent une sélection de contacts. Pour les captures, lire [la préparation](../avant/preparer.sh), utiliser une copie temporaire neuve et reprendre les scénarios manquants dans les tests photo. Un nouvel état n’est pas créé par le simple fait de relancer les mêmes tests.
+Le premier rejoue des parties entières avec les fichiers livrés : règle des niveaux, contacts, aucun membre qui saute. Pour les captures, lire [la préparation](../avant/preparer.sh), utiliser une copie temporaire neuve et reprendre les scénarios manquants dans les tests photo. Un nouvel état n’est pas créé par le simple fait de relancer les mêmes tests.
 
 ```bash
 set -eu

@@ -243,10 +243,10 @@ Régénérer après ajout de notes : `python3 tool/docs_index.py`.
 - [Lot C : où ça en est](refonte/lots/C.md) — Tout a été comparé aux maquettes en photos à 393 px, puis à 320 px avec un texte à 160 %. Rien n'a été vu…
 - [Lot D : où ça en est](refonte/lots/D.md) — Équipes et stades : fait. À vérifier sur un vrai téléphone : le clavier par-dessus la feuille de saisie.
 
+## refonte/sources/avatars
+
+- [Le personnage des avatars : ses sources](refonte/sources/avatars/LISEZ-MOI.md) — Tout ce que l'appli télécharge pour dessiner un avatar est fabriqué ici. On ne retouche jamais web/avatars…
+
 ## refonte/transmission
 
 - [Petit Filet · Reprise avec Claude Code](refonte/transmission/README.md) — Branche codex/integration-refonte-a-b-c-d · [PR…
-
-## refonte/transmission/bresilienne
-
-- [La Brésilienne · Transmission technique et visuelle](refonte/transmission/bresilienne/README.md) — La V9 est la version retenue. Samih, le 27 décembre 2026 au soir : « elle est très bien comme ça ». Ne pas…
