@@ -11,7 +11,7 @@ Réussi si : un joueur se retrouve dans son avatar, l'accueil s'ouvre aussi vite
 ## Ce qui ne change pas
 
 - L'avatar ne sert qu'à l'accueil, au profil et dans « Mon avatar ». Il ne remplace jamais la photo.
-- Accueil : même pelouse, même date, mêmes places. Entrées et sorties, liste d'attente en chasuble, coach, gardien dans sa tenue, cercle vert sous soi, prénom au toucher, tonte, tracteur, confettis.
+- Accueil : même pelouse, même date, autant de places. Entrées et sorties, liste d'attente en chasuble, coach, gardien dans sa tenue, cercle vert sous soi, prénom au toucher, tonte, tracteur, confettis.
 - Joueur sans choix : un avatar de base, le même pour tous. Tenue : les maillots du match.
 - Niveaux : 10, 20, 50 et 100 jours sur l'appli. Un niveau ne redescend jamais.
 - Pas de nom de vrai joueur dans les données d'essai. Aucune règle propre à un club.
@@ -21,6 +21,7 @@ Réussi si : un joueur se retrouve dans son avatar, l'accueil s'ouvre aussi vite
 
 - **Le personnage** : corps, visage, cheveux, barbe, ballon.
 - **Les choix** : ceux de la page d'essai (129), plus ceux d'aujourd'hui qui y manquaient : écart des yeux, taille, corpulence, épaules, bandeau, rousseur légère ou dense, grain à gauche ou à droite.
+- **Ta place**, sur l'accueil : tout en haut du cercle, gardée dès le départ. À « Présent », tu y vas droit et personne d'autre ne bouge. Avant, toute l'équipe tournait. Cercle plein : il tourne encore, une fois.
 - **Les gestes**, par niveau. Chaque passage : réception, geste, renvoi.
 
 | Niveau | Jongles au plus | Gestes en plus |
@@ -69,13 +70,24 @@ Ces mesures viennent d'un ordinateur sans carte graphique : les écarts comptent
 
 ## Où on en est
 
-Une seule demande de fusion, en brouillon, mise en ligne d'un coup : l'ancien et le nouveau personnage ne se croisent jamais dans l'appli.
+Une seule demande de fusion (#682), mise en ligne d'un coup : l'ancien et le nouveau personnage ne se croisent jamais dans l'appli.
 
 1. **Mon avatar** : fait. Personnage, choix, jonglage seul, enregistrement, conversion.
 2. **Accueil** : fait. Les mêmes joueurs, le jeu de passes, la version légère.
 3. **Profil** : fait. Le visage.
 4. **Grand tri** : fait, seulement pour ce que le nouveau remplace. Partis : l'ancien dessin des joueurs et leurs gestes, l'ancien jongleur, leurs essais, les sources de l'ancienne maquette de l'accueil, la maquette des anciens niveaux, la note de l'ancienne Brésilienne.
 5. **Avant / après** : montré le 31 décembre. Reste le « oui » de Samih, puis la mise en ligne.
+
+## La mise en ligne, répétée sur une copie (1er janvier 2027)
+
+Sur une copie locale complète (base, serveur, appli construite) avec un faux club et dix-huit avatars déjà faits :
+
+- l'appli d'aujourd'hui, puis la migration, puis encore l'appli d'aujourd'hui : elle marche, et aucun ancien choix n'est réécrit ;
+- la nouvelle appli : chacun retrouve son avatar, converti. Coupe changée, enregistrée, revue sur le Profil, sur l'accueil et depuis le compte d'un autre membre ;
+- un avatar enregistré depuis l'ancienne appli se lit dans la nouvelle. Un téléphone resté sur l'ancienne continue de montrer les anciens choix ;
+- un choix hors liste, incomplet ou envoyé sans compte est refusé.
+
+Défaut trouvé là, et corrigé : le serveur rend la liste des présents un instant avant ta réponse. Ton joueur entrait donc en bas, puis toute l'équipe tournait.
 
 ## À surveiller
 
