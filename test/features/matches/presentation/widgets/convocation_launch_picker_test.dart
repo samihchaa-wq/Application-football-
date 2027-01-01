@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/matches/domain/convocation_launch.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/convocation_launch_picker.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +8,14 @@ import 'package:flutter_test/flutter_test.dart';
 /// être affichée comme une date à venir.
 void main() {
   final now = DateTime(2026, 11, 25, 10);
+
+  // L'année ne s'affiche que si ce n'est pas celle en cours : l'appli se croit
+  // le même jour que l'essai.
+  setUp(() {
+    final la = DateTime.now();
+    ServerClock.calibrate(serverNow: now, sentAt: la, receivedAt: la);
+  });
+  tearDown(ServerClock.reset);
 
   Future<void> pump(WidgetTester tester, DateTime kickoffAt) {
     return tester.pumpWidget(
