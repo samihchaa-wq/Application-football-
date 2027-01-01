@@ -90,16 +90,21 @@ PF.terrain={
   const face=loin&&j.cap!==undefined?clamp((Math.cos(j.vers-j.cap)-.3)/.5):1,s=Math.min(loin?v*j.al*face:.6,Math.sqrt(6.4*Math.max(0,l-.02))),f=s/(l||1);
   const dx=X*f*e-j.vx,dy=Z*f*e*PLAT-j.vy,k=j.lance?1:Math.min(1,dt*(s>a?3.4:9.5)*e/(hyp(dx,dy/PLAT)||1));j.lance=0;
   j.vx+=dx*k;j.vy+=dy*k;j.x+=j.vx*dt;j.y+=j.vy*dt;return l},
+ /* la place libre où va un joueur. Celle du haut est la tienne : un autre ne la prend que s'il n'en reste pas d'autre */
+ sommet(){return this.places.find(p=>!p.q&&Math.abs(ang(p.ta+PI/2))<1e-6)},
+ libre(j){const a=this.sommet();return j.att?null:j.toi&&a||this.ordre.find(p=>!p.q&&p!==a)||a},
+ /* l'appli apprend parfois juste après son entrée que ce joueur, c'est toi : il va à ta place, et personne d'autre ne bouge */
+ cestToi(j){const c=this,a=c.moi!==j&&j.role==='rond'&&j.p&&c.sommet();c.moi=j;if(a){j.p.q=null;c.prend(j,a)}},
  /* un joueur entre : à une place libre, sinon sur la liste d'attente */
  arrive(w=0,j,o){
-  const c=this,t=j||o,a=c.places[0],p=t.att?null:t.toi&&a&&!a.q?a:c.ordre.find(q=>!q.q);
+  const c=this,p=c.libre(j||o);
   if(!j){let e;if(p){const[x,y]=c.xy(p);e=c.bord(Math.abs(x)>.5?Math.sign(x):c.j.length%2?1:-1,y*.8)}else e=c.bord(c.bordLibre(),3);j=c.creer(e[0]+Math.sign(e[0])*(c.j.length%4)*1.6,e[1],Object.assign({w:c.t+w,lance:1},o))}
   if(p)c.prend(j,p);else c.auBord(j);return j},
  /* la liste d'attente : chacun va du côté où il y a le moins de monde, et n'en change plus */
  bordLibre(){const n=g=>this.file.filter(j=>j.bd===g).length+(g<0&&this.cp?1:0);return n(1)>n(-1)?-1:1},
  auBord(j){if(!this.file.includes(j)){j.bd=this.bordLibre();this.file.push(j)}j.role='file';j.cha=1},
  /* une place se libère : le premier qui attend la prend, sauf s'il est inscrit sur la liste d'attente du match */
- entre(){const c=this;for(;;){const i=c.file.findIndex(j=>!j.att);if(i<0)return;const j=c.file[i],a=c.places[0],p=j.toi&&a&&!a.q?a:c.ordre.find(q=>!q.q);if(!p)return;c.file.splice(i,1);c.prend(j,p)}},
+ entre(){const c=this;for(;;){const i=c.file.findIndex(j=>!j.att);if(i<0)return;const j=c.file[i],p=c.libre(j);if(!p)return;c.file.splice(i,1);c.prend(j,p)}},
  /* quand la hauteur manque entre les deux boutons d'un côté, on se tient en colonne dans la bande libre entre ces boutons et le cercle */
  bande(){
   const c=this,s=c.Tj,v=c.vue(),z=c.zone,k=v.pxm,a=RAYON+.95*s,b=(c.W/2-2*PF.rac.x-2)/k-.36*s;

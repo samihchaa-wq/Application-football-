@@ -393,7 +393,15 @@ class _Prochain extends ConsumerWidget {
 
     final etat = direct
         ? _etatDirect(ref)
-        : _etatAvant(ref, tableau, moi, ouvert, ouverture, maintenant);
+        : _etatAvant(
+            ref,
+            tableau,
+            // La liste peut arriver avant ta réponse : ton joueur est déjà toi.
+            maReponse?.participantId,
+            ouvert,
+            ouverture,
+            maintenant,
+          );
 
     final indisponible = maReponse != null &&
         maReponse.isUnavailablePeriod &&

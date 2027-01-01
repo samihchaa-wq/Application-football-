@@ -1,8 +1,10 @@
-// Deux choses vues sur un vrai téléphone, le 28 décembre 2026.
+// Trois choses vues en vrai : deux sur un téléphone, le 28 décembre 2026, la
+// dernière avec un vrai serveur, le 1er janvier 2027.
 // 1. Avant l'ouverture, le traceur avançait à vue d'œil, puis repartait de zéro
 //    à chaque minute. Il avance avec la vraie heure, pour finir quand la convocation part.
 // 2. Un ralenti au démarrage de l'appli allégeait le dessin, et il restait flou
 //    ensuite. Il redevient net dès que l'appareil suit.
+// 3. Présent touché, ton joueur entrait en bas et toute l'équipe tournait.
 // On joue les vrais scripts ; les images arrivent au rythme voulu.
 const assert=require('node:assert/strict');
 const outils=require('./pelouse_outils.cjs');
@@ -48,5 +50,24 @@ const avant={...outils.cercle,scene:'vide',trace:.35,ha:'Jeudi\n7 janvier'};
  assert.notEqual(corps(),petit,'il a changé');assert.equal(j,a.c.j.find(q=>q.pid===joueur.id),'c’est le même joueur');
  a.image();assert(j.gr>taille,'il a grandi');assert(Math.abs(j.x-x)<.5,'sur place');
  a.joue(3);
+
+ // --- ta place ---
+ // Elle est tout en haut, et gardée. L'appli reçoit d'abord la liste, puis, un
+ // instant après, « c'est toi » : tu y vas quand même, et personne d'autre ne bouge.
+ const loinDuHaut=p=>Math.abs(Math.atan2(Math.cos(p.ta),-Math.sin(p.ta))),toi=()=>a.c.places.find(p=>p.q&&p.q.toi),
+  autres=()=>JSON.stringify(a.c.places.filter(p=>p.q&&p.q.pid!=='p0').map(p=>[p.q.pid,p.ta.toFixed(6)])),
+  quinze=outils.joueurs(15),inconnu=quinze.map(j=>({...j,toi:false})),sans=quinze.slice(1),liste=joueurs=>a.etat({...cercle,joueurs});
+ a=appareil();await a.ouvre({...cercle,joueurs:sans});await a.prets();a.joue(8);
+ let la=autres();
+ for(const fois of['Présent','Présent, après Absent']){
+  liste(inconnu);a.joue(.25);liste(quinze);a.joue(6);
+  assert(loinDuHaut(toi())<1e-6,`${fois} : tu es en haut`);assert.equal(autres(),la,`${fois} : personne d'autre ne change de place`);
+  liste(sans);a.joue(6);assert.equal(autres(),la,'Absent : les autres restent')}
+ // Plus une place libre : on tourne une fois pour te mettre en haut. Elle reste ensuite la tienne.
+ const plein=joueurs=>a.etat({...cercle,places:15,joueurs});
+ a=appareil();await a.ouvre({...cercle,places:15,joueurs:inconnu});await a.prets();plein(quinze);a.joue(6);
+ assert(loinDuHaut(toi())<1e-6,'cercle plein : tu es en haut');la=autres();
+ plein(sans);a.joue(6);plein(inconnu);a.joue(.25);plein(quinze);a.joue(6);
+ assert(loinDuHaut(toi())<1e-6,'de retour : tu es en haut');assert.equal(autres(),la,'de retour : personne d’autre ne bouge');
  console.log('Le traceur suit la semaine ; le dessin redevient net');
 })().catch(e=>{process.exitCode=1;process.stderr.write(String(e&&e.stack||e)+'\n')});

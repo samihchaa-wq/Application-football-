@@ -66,7 +66,7 @@ function joueurs(L,vite){
   for(const q of L){
     const j=la.get(q.id),t=traits(q);
     if(!j){const x=c.arrive(.05*n+++(vite?.15:0),null,t);if(t.toi)c.moi=x;continue}
-    const avant=j.att;if(j.gb===t.gb)delete t.ten;Object.assign(j,t);if(t.toi)c.moi=j;
+    const avant=j.att;if(j.gb===t.gb)delete t.ten;Object.assign(j,t);if(t.toi)c.cestToi(j);
     if(t.att&&!avant&&j.role==='rond'){if(j.p){j.p.q=null;j.p=null}c.auBord(j)}
   }
   c.entre()}
