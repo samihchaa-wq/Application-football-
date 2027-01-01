@@ -35,7 +35,10 @@ part 'player_card_nuit.dart';
 /// Joueurs (déjà en cache) ; seuls l'identité et les derniers matchs sont
 /// chargés en plus.
 class PlayerCardPage extends ConsumerStatefulWidget {
-  const PlayerCardPage({super.key, required this.playerKey});
+  const PlayerCardPage(
+      {super.key, required this.playerKey, this.avatarPelouse});
+
+  final Avatar? avatarPelouse;
 
   final PlayerCardKey? playerKey;
 
@@ -175,6 +178,7 @@ class _Hero extends ConsumerWidget {
     required this.nickname,
     required this.photoUrl,
     required this.profileId,
+    required this.avatarPelouse,
     required this.isGoalkeeper,
   });
 
@@ -182,6 +186,7 @@ class _Hero extends ConsumerWidget {
   final String? nickname;
   final String? photoUrl;
   final String? profileId;
+  final Avatar? avatarPelouse;
   final bool isGoalkeeper;
 
   @override
@@ -200,7 +205,9 @@ class _Hero extends ConsumerWidget {
       surnom: nickname,
       photo: photoUrl,
       gardien: isGoalkeeper,
-      avatar: ref.watch(avatarDuJoueurProvider(profileId)),
+      avatar: ref.watch(avatarDuJoueurProvider(profileId)).valueOrNull ??
+          avatarPelouse ??
+          Avatar.base,
       badge: badge,
     );
   }

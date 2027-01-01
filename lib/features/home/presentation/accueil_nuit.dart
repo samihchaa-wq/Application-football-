@@ -442,7 +442,10 @@ class _Prochain extends ConsumerWidget {
             .where((p) => p.participantId == participation && !p.isGuest)
             .firstOrNull
             ?.seasonPlayerId;
-        if (fiche != null) ouvreFicheJoueur(context, ref, fiche).ignore();
+        if (fiche == null) return;
+        final joueur =
+            etat.joueurs.where((j) => j.id == participation).firstOrNull;
+        ouvreFicheJoueur(context, ref, fiche, avatar: joueur?.avatar).ignore();
       },
       equipes: match.isInternal
           ? Text(
