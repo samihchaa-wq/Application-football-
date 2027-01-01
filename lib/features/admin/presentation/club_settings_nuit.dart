@@ -38,13 +38,6 @@ extension _ReglagesNuit on _ClubSettingsPageState {
           titre: 'Le club',
           child: NuitLignes([
             NuitLigne(
-              key: const ValueKey('club-kits-entry'),
-              icone: NuitIcones.bouclier,
-              nom: 'Identité et maillots',
-              dit: 'Nom, écusson, tenues',
-              onTap: () => context.push('/admin/club/maillots'),
-            ),
-            NuitLigne(
               key: const ValueKey('club-contact-entry'),
               icone: NuitIcones.telephone,
               nom: 'Coordonnées du club',

@@ -97,8 +97,8 @@ class ClubStartGuide extends ConsumerWidget {
                 numero: 1,
                 faite: p.identityDone,
                 nom: 'Logo et couleurs du club',
-                dit: 'Réglages du club, puis Identité et maillots.',
-                onTap: () => context.push('/admin/club'),
+                dit: 'Dans Identité et maillots.',
+                onTap: () => context.push('/admin/club/maillots'),
               ),
               _EtapeNuit(
                 key: const Key('club-start-step-season'),
