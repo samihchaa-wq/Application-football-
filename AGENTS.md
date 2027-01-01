@@ -159,6 +159,14 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
 - **Dernières rencontres** (page du match et pronos) : les cinq sur une seule
   ligne, la date en JJ/MM/AA, le score en couleur, sans « Victoire / Nul /
   Défaite » (01/01).
+- **Info du match** : rendez-vous, maillot et météo sur une seule ligne, titres
+  et contenus centrés. De la météo, seulement l'icône du temps et la
+  température (01/01).
+- **En-tête d'un match** : date, type de match et heure sur une seule ligne,
+  séparés par un trait très fin, tous de la même taille ; « Champ. » au lieu de
+  « Championnat » (01/01).
+- **Prono** : ni « Prono enregistré » (le bandeau dit déjà « Enregistré »), ni
+  « Tu peux le changer jusqu'à… ». Tout tient sans défiler (01/01).
 - **Pas de nouveauté pour l'instant** : réponse aux événements, coupe, cartons
   et entraînements proposés le 27/12 au soir, non retenus. Ne pas les faire
   sans une nouvelle demande.
