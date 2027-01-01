@@ -227,9 +227,11 @@ Le contrat détaillé est dans `docs/NOTIFICATIONS_V2.md`.
 
 - Le récap porte sur l’année civile : matchs de l’appli et matchs passés, hors
   « match entre nous ». Un club qui n’a que des matchs passés a aussi son récap.
-- Le récap garde l’année où l’administrateur l’ouvre (en janvier ou février,
-  l’année qui vient de finir). Pour l’année suivante, il le ferme puis le
-  rouvre : rien ne change d’année tout seul.
+- Le récap s’ouvre tout seul du 20 décembre à 12 h au 31 décembre à 23 h 59
+  (heure de Paris), pour l’année en cours, à partir de 2027.
+- L’administrateur peut l’ouvrir en dehors de ces dates. Il garde alors l’année
+  où il a été ouvert (en janvier ou février, l’année qui vient de finir),
+  jusqu’à sa fermeture ou jusqu’au 20 décembre suivant.
 - La cérémonie montre la dernière année qui a des nominés, sans remonter avant
   son activation. Une fois le vote terminé, les nominés ne changent plus.
 - Le badge du Ballon d’or porte l’année de la victoire.

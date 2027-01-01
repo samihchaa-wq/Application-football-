@@ -39,6 +39,15 @@ returns void language sql as $function$
   on conflict (club_id, key) do update
   set value = 1, updated_at = excluded.updated_at;
 $function$;
+-- Le jour que lit le récap, quel que soit celui où l'essai tourne.
+create function pg_temp.horloge(p_date timestamptz) returns void
+language plpgsql as $function$
+begin
+  execute format($sql$create or replace function private.year_wrapped_now()
+    returns timestamptz language sql stable security definer set search_path to ''
+    as $clock$select %L::timestamptz$clock$$sql$, p_date);
+end;
+$function$;
 create function pg_temp.moi(p_no integer) returns void language sql as $function$
   select set_config('request.jwt.claims', format(
     '{"sub":"7e110000-0000-0000-0000-00000000000%s","role":"authenticated"}', p_no), true);
@@ -63,15 +72,55 @@ select is(private.recap_year('2027-03-20 12:00+01'), 2027,
 select is(private.recap_year('2028-12-20 12:00+01'), 2027,
   'un match entre nous ne fait pas une année');
 
--- Le récap suit la date où l'administrateur l'a ouvert, pas le calendrier.
+-- Ouvert à la main, le récap suit la date où l'administrateur l'a ouvert.
+select pg_temp.horloge('2026-12-25 12:00+01');
 select is((select count(*) from private.year_wrapped_open_year()), 0::bigint,
-  'le récap reste fermé tant que personne ne l''ouvre');
+  'décembre 2026 : pas encore d''ouverture automatique');
 select pg_temp.ouvert('year_wrapped_open_now', '2026-12-19 20:00+01');
+select pg_temp.horloge('2027-12-20 11:59+01');
 select is((select year from private.year_wrapped_open_year()), 2026,
   'ouvert en décembre 2026, il raconte 2026 malgré les matchs de 2027');
 select pg_temp.ouvert('year_wrapped_open_now', '2027-12-18 20:00+01');
 select is((select year from private.year_wrapped_open_year()), 2027,
   'fermé puis rouvert l''année suivante, il raconte 2027');
+
+-- Du 20 au 31 décembre, il s'ouvre tout seul, à partir de 2027.
+delete from private.club_rules where key = 'year_wrapped_open_now';
+select is((select count(*) from private.year_wrapped_open_year()), 0::bigint,
+  '20 décembre, 11 h 59 : encore fermé');
+select pg_temp.horloge('2027-12-20 12:00+01');
+select is((select year from private.year_wrapped_open_year()), 2027,
+  '20 décembre, midi : ouvert tout seul');
+select pg_temp.horloge('2027-12-31 23:59:59+01');
+select is((select year from private.year_wrapped_open_year()), 2027,
+  '31 décembre, 23 h 59 : encore ouvert');
+select pg_temp.horloge('2028-01-01 00:00+01');
+select is((select count(*) from private.year_wrapped_open_year()), 0::bigint,
+  '1er janvier : refermé tout seul');
+select pg_temp.horloge('2028-12-25 12:00+01');
+select is((select count(*) from private.year_wrapped_open_year()), 0::bigint,
+  'aucun match dans l''année : rien ne s''ouvre');
+
+-- L'ouverture automatique prend la place d'un récap resté ouvert à la main.
+select pg_temp.ouvert('year_wrapped_open_now', '2026-12-19 20:00+01');
+select pg_temp.horloge('2027-12-20 12:00+01');
+select is((select year from private.year_wrapped_open_year()), 2027,
+  'le récap 2026 resté ouvert laisse la place à 2027');
+select pg_temp.horloge('2028-01-01 00:00+01');
+select is((select count(*) from private.year_wrapped_open_year()), 0::bigint,
+  'et ne revient pas en janvier');
+select private.process_year_wrapped();
+select is((select count(*) from private.club_rules
+  where key = 'year_wrapped_open_now'
+    and club_id = (select id from nouvel_an)), 0::bigint,
+  'l''interrupteur revient sur non');
+
+-- Ouvert à la main après le 20 décembre : il reste jusqu'à sa fermeture.
+select pg_temp.ouvert('year_wrapped_open_now', '2028-01-10 20:00+01');
+select pg_temp.horloge('2028-02-15 12:00+01');
+select private.process_year_wrapped();
+select is((select year from private.year_wrapped_open_year()), 2027,
+  'rouvert en janvier, il raconte l''année finie et reste ouvert');
 delete from private.club_rules where key = 'year_wrapped_open_now';
 
 -- La cérémonie ne dépend plus du récap, fermé ici.

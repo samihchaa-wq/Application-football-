@@ -381,7 +381,7 @@ const _regles = <ClubRule>[
       key: 'year_wrapped_open_now',
       label: 'Récap de l’année : ouvrir dès maintenant',
       description:
-          'Rend le récap de l’année en cours visible tout de suite, même s’il reste des matchs à jouer. Il se met à jour après chaque compte rendu de match. Désactivé : il s’ouvre après le dernier match de l’année.',
+          'Activé : le récap de l’année est visible par tous les joueurs. Désactivé : il s’ouvre tout seul du 20 décembre à 12 h au 31 décembre à 23 h 59.',
       unit: 'bool',
       group: 'Bilan de saison',
       defaultValue: 0,

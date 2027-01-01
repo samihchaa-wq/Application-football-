@@ -14,6 +14,12 @@
 - **Fait**, « Ok » de Samih pour la mise en ligne : ballon et crampon séparés au milieu du joueur, avec un contour fin ; dernières rencontres (match et pronos) à cinq sur une ligne, date en chiffres, sans le mot du résultat. Règles dans `AGENTS.md`.
 - **Fait en base**, à la demande de Samih : badge « Triple passe » retiré à deux joueurs qui n'ont jamais fait trois passes dans un match. Il était revenu par la copie automatique de l'ancienne appli, arrêtée depuis le 28 décembre.
 
+## Récap du 20 au 31 décembre (1er janvier, branche `claude/recap-20-31-decembre`)
+
+- **Décision de Samih** : ouverture automatique du 20 décembre à 12 h au 31 décembre à 23 h 59, « Ouvrir dès maintenant » gardé. Première fois : décembre 2027. Un récap 2026 ouvert à la main reste ouvert jusqu'à sa fermeture, ou jusqu'au 20 décembre 2027. Règles : [règles de fonctionnement](regles-metier.md).
+- **Migration `20270101180000`** : pas appliquée en ligne.
+- **Attend Samih** : « fusionne ».
+
 ## Photos des joueurs (29 décembre, branche `claude/affectionate-babbage-i5mk23`)
 
 - **Fait** : trois choix pour l'administrateur (une seule photo, une par maillot, maillot dessiné) et nouvelle couronne, qui sert de patron au cadrage. Règles : [règles de fonctionnement](regles-metier.md).

@@ -88,7 +88,9 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
   tous les matchs (appli + archive historique) sauf les « Match entre nous ».
 - Égalités : tous les ex æquo sont gardés, noms joints par « et », phrase
   accordée au pluriel.
-- Visible 30 jours ; votes de l'année révélés, passes et pronos cachés avant 2027.
+- Ouvert tout seul du 20 décembre à 12 h au 31 décembre à 23 h 59, à partir de
+  2027 ; « Ouvrir dès maintenant » l'ouvre en dehors de ces dates (01/01).
+- Votes de l'année révélés, passes et pronos cachés avant 2027.
 - Photo du joueur si elle existe, initiales sinon, partout.
 - Onze type : au moins un tiers des matchs de l'année, gardien d'office,
   meilleurs taux de victoire, dispositif choisi parmi les classiques.
