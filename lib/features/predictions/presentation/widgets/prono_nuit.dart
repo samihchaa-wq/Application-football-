@@ -3,18 +3,11 @@ import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
-import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/features/matches/data/match_details_repository.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/ligne_de_rencontres.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/features/predictions/data/predictions_repository.dart';
-
-/// « 9h45 » : une heure dans une phrase, sans zéro devant.
-String _heure(DateTime d) {
-  final h = nuitHeure(d);
-  return h.startsWith('0') ? h.substring(1) : h;
-}
 
 /// Ton prono : le score, les points à gagner, un seul
 /// bouton. Le dessin seulement : la saisie et l'envoi restent dans la carte.
@@ -128,33 +121,18 @@ class PronoNuit extends StatelessWidget {
           ),
           // Club sans cotes : chaque résultat vaut 1, inutile de l'afficher.
           if (!ClubRules.oddsDisabled) _points(),
-          Padding(
-            padding: EdgeInsets.fromLTRB(10, 12, 10, raison == null ? 8 : 10),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 50),
-              child: _pied(),
-            ),
-          ),
-          if (raison == null)
+          // Déjà enregistré : le bandeau le dit, rien à ajouter dessous.
+          if (raison != null || !item.isFilled || change)
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-              child: Text(
-                'Tu peux le changer jusqu’à ${_limite(item.closesAt.toClub())}.',
-                textAlign: TextAlign.center,
-                style: NuitTexte.petit.enGris,
+              padding: const EdgeInsets.fromLTRB(10, 2, 10, 10),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 50),
+                child: _pied(),
               ),
             ),
         ],
       ),
     );
-  }
-
-  /// « 9h45, dimanche » ; la date entière quand c'est plus loin.
-  static String _limite(DateTime d) {
-    final loin = d.difference(ClubTime.now()).inDays > 6;
-    final jour =
-        loin ? nuitJourSemaine(d) : AppFormats.weekdayLong(d).toLowerCase();
-    return '${_heure(d)}, $jour';
   }
 
   Widget _nom(String nom) => Padding(
@@ -282,9 +260,8 @@ class PronoNuit extends StatelessWidget {
   }
 
   Widget _pied() {
-    final ligne =
-        raison ?? (item.isFilled && !change ? 'Prono enregistré' : null);
-    if (ligne == null) {
+    final raison = this.raison;
+    if (raison == null) {
       return NuitBouton.rouge(
         enregistre
             ? 'Enregistrement…'
@@ -293,21 +270,12 @@ class PronoNuit extends StatelessWidget {
         onTap: surEnregistre,
       );
     }
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (raison == null) ...[
-          const Icon(NuitIcones.check, size: 23, color: NuitCouleurs.gagne),
-          const SizedBox(width: 8),
-        ],
-        Flexible(
-          child: Text(
-            ligne,
-            textAlign: TextAlign.center,
-            style: NuitTexte.texte,
-          ),
-        ),
-      ],
+    return Center(
+      child: Text(
+        raison,
+        textAlign: TextAlign.center,
+        style: NuitTexte.texte,
+      ),
     );
   }
 }
