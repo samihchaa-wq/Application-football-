@@ -92,8 +92,8 @@ void main() {
           date: () => const [],
           fige: ({required oui, required sansDate}) {},
         );
-    final la = t.getRect(pelouse).topLeft +
-        t.widget<Pelouse>(pelouse).zone.center;
+    final la =
+        t.getRect(pelouse).topLeft + t.widget<Pelouse>(pelouse).zone.center;
 
     await t.tapAt(la);
     await t.pump();
