@@ -133,6 +133,8 @@ window.PFPelouse={
   fige(el,oui,sansDate){if(hote!==el||!c)return;arret();gele=oui?sansDate?2:1:0;c.recale();image();if(!gele)run()},
   /* vrai si un joueur a été touché, ou si un prénom était affiché */
   touche(el,x,y){if(hote!==el||!c||!E||E.scene!=='cercle')return false;const j=vise(x,y);if(j){nommer(j);return true}if(nomme){nommer(null);return true}return false},
+  /* qui est là, sans rien montrer : pour reconnaître deux touchers sur le même. Le coach n'a pas de fiche */
+  joueur(el,x,y){if(hote!==el||!c||!E||E.scene!=='cercle')return null;const j=vise(x,y);return j&&j.pid||null},
   fin(el){if(hote!==el){const i=attente.findIndex(q=>q.el===el);if(i>=0)attente.splice(i,1);return}
     arret();if(oeil)oeil.disconnect();hote=null;c=null;E=null;nomme=null;
     const q=attente.pop();if(q)ouvrir(q.el,q.E,q.surPanne)}};

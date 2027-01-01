@@ -35,6 +35,7 @@ import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/club_start_guide.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
+import 'package:petit_filet/features/players/presentation/player_card_link.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
@@ -435,6 +436,14 @@ class _Prochain extends ConsumerWidget {
           : direct
               ? live.surTouche
               : info.surTouche,
+      surJoueur: (participation) {
+        // Un invité n'a pas de fiche : son prénom reste affiché.
+        final fiche = tableau?.players
+            .where((p) => p.participantId == participation && !p.isGuest)
+            .firstOrNull
+            ?.seasonPlayerId;
+        if (fiche != null) ouvreFicheJoueur(context, ref, fiche).ignore();
+      },
       equipes: match.isInternal
           ? Text(
               'Match entre nous',

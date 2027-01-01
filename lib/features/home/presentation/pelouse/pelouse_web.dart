@@ -90,6 +90,16 @@ class _PelouseState extends State<Pelouse> {
     ).toDart;
   }
 
+  String? _joueur(Offset p) {
+    final pont = _pont;
+    final hote = _hote;
+    if (pont == null || hote == null || _simple) return null;
+    return pont.callMethodVarArgs<JSString?>(
+      'joueur'.toJS,
+      [hote, p.dx.toJS, p.dy.toJS],
+    )?.toDart;
+  }
+
   List<MotPeint> _date() {
     final pont = _pont;
     final hote = _hote;
@@ -116,8 +126,12 @@ class _PelouseState extends State<Pelouse> {
     _pont?.callMethodVarArgs('fige'.toJS, [hote, oui.toJS, sansDate.toJS]);
   }
 
-  void _branche() =>
-      widget.controleur.branche(touche: _touche, date: _date, fige: _fige);
+  void _branche() => widget.controleur.branche(
+        touche: _touche,
+        joueur: _joueur,
+        date: _date,
+        fige: _fige,
+      );
 
   @override
   void initState() {

@@ -3,7 +3,7 @@
 // seule image, sans cette date. On joue les vrais scripts, sur un canevas qui
 // note ce qui est écrit.
 const assert=require('node:assert/strict');
-const {appareil,cercle:etat,CAPITALE}=require('./pelouse_outils.cjs');
+const {appareil,cercle:etat,joueurs,CAPITALE}=require('./pelouse_outils.cjs');
 const {pont,hote,toiles,image,ouvre}=appareil();
 
 (async()=>{
@@ -22,6 +22,16 @@ const {pont,hote,toiles,image,ouvre}=appareil();
   const h=texte.ecrit.at(-3+i).h/1024*colle.H*d;
   assert(Math.abs(l.t*CAPITALE-h)<.5,'la taille des lettres');
  });
+ // Deux touchers sur un joueur ouvrent sa fiche : la pelouse dit qui est là,
+ // sans afficher son prénom. Ni l'herbe ni le coach n'ont de fiche.
+ {const b=appareil(),tous=joueurs(6);
+  await b.ouvre({...etat,coach:'Sam',joueurs:tous});await b.prets();b.joue(8);
+  const c=b.c,ou=j=>c.S(j.x,j.y,.75*c.Tj*(j.gr||1)),vus=c.nous().filter(j=>j.pid);
+  assert.equal(vus.length,6,'tous les joueurs sont là');
+  for(const j of vus)assert.equal(b.pont.joueur(b.hote,...ou(j)),j.pid,j.nom);
+  assert.equal(b.pont.joueur(b.hote,...ou(c.co)),null,'le coach');
+  assert.equal(b.pont.joueur(b.hote,-500,-500),null,'personne');
+  assert.equal(b.pont.joueur({},...ou(vus[0])),null,'un autre écran')}
  // Figée sans la date : une image, l'herbe nue au milieu, et plus rien ne tourne.
  const avant=ecran.colle.length;
  pont.fige(hote,true,true);

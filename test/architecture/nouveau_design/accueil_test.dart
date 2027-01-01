@@ -11,6 +11,7 @@ import 'package:petit_filet/features/home/presentation/pelouse/pelouse.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
 import 'package:petit_filet/features/matches/domain/club_start_progress.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
+import 'package:petit_filet/features/players/data/player_card_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'accueil_outils.dart';
@@ -18,6 +19,20 @@ import 'effectif_outils.dart';
 import 'photo_outils.dart';
 
 const _heure = Duration(hours: 1);
+
+/// Note de qui l'accueil demande la fiche.
+class _Fiches implements PlayerCardRepository {
+  final demandes = <String>[];
+
+  @override
+  Future<PlayerCardKey?> keyForSeasonPlayer(String seasonPlayerId) async {
+    demandes.add(seasonPlayerId);
+    return null;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
 
 void main() {
   // Il est 10h : « dans deux heures » reste aujourd'hui, même si l'essai tourne
@@ -45,6 +60,51 @@ void main() {
     );
     await attends(t);
   }
+
+  testWidgets('Deux touchers de suite sur un joueur ouvrent sa fiche',
+      (t) async {
+    final fiches = _Fiches();
+    telephone(t, 845);
+    await t.pumpWidget(
+      appli(
+        const HomePage(),
+        onglet: 0,
+        reglages: [
+          ...reglagesAccueil(
+            ListeDesMatchs([unMatch('m', _heure * 48, 'AS Montcornu')]),
+            effectif: UnEffectif(convoques: ['Hugo', 'Karim']),
+          ),
+          playerCardRepositoryProvider.overrideWithValue(fiches),
+        ],
+      ),
+    );
+    await attends(t);
+
+    // La pelouse en 3D n'existe que dans un navigateur : on répond à sa place.
+    final pelouse = find.byType(Pelouse);
+    final noms = <Offset>[];
+    t.widget<Pelouse>(pelouse).controleur.branche(
+          touche: (p) {
+            noms.add(p);
+            return true;
+          },
+          joueur: (_) => 'Karim',
+          date: () => const [],
+          fige: ({required oui, required sansDate}) {},
+        );
+    final la = t.getRect(pelouse).topLeft +
+        t.widget<Pelouse>(pelouse).zone.center;
+
+    await t.tapAt(la);
+    await t.pump();
+    expect(noms, hasLength(1), reason: 'le prénom, tout de suite');
+    expect(fiches.demandes, isEmpty);
+
+    await t.tapAt(la);
+    await t.pump();
+    expect(fiches.demandes, ['sp-Karim']);
+    expect(noms, hasLength(1));
+  });
 
   testWidgets('Le cercle part de la fin du dernier match', (t) async {
     // Fini il y a presque 20 jours ; les réponses ouvrent dans presque 10.

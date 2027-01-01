@@ -8,11 +8,15 @@ import 'package:petit_filet/features/home/presentation/pelouse/pelouse_etat.dart
 /// répond rien.
 class PelouseControleur {
   bool Function(Offset position)? _touche;
+  String? Function(Offset position)? _joueur;
   List<MotPeint> Function()? _date;
   void Function({required bool oui, required bool sansDate})? _fige;
 
   /// Vrai si le toucher était pour un joueur : son prénom s'affiche.
   bool touche(Offset position) => _touche?.call(position) ?? false;
+
+  /// Qui est à cet endroit, sans rien afficher. Nul : personne, ou le coach.
+  String? joueur(Offset position) => _joueur?.call(position);
 
   /// Les mots de la date peinte dans l'herbe. Vide s'il n'y en a pas.
   List<MotPeint> date() => _date?.call() ?? const [];
@@ -23,16 +27,19 @@ class PelouseControleur {
 
   void branche({
     required bool Function(Offset position) touche,
+    required String? Function(Offset position) joueur,
     required List<MotPeint> Function() date,
     required void Function({required bool oui, required bool sansDate}) fige,
   }) {
     _touche = touche;
+    _joueur = joueur;
     _date = date;
     _fige = fige;
   }
 
   void debranche() {
     _touche = null;
+    _joueur = null;
     _date = null;
     _fige = null;
   }

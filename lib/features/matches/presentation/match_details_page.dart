@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/fiche_match_nuit.dart';
@@ -28,7 +26,6 @@ import 'package:petit_filet/features/sports_management/domain/match_composition.
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/motm_vote_sheet.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
-import 'package:petit_filet/features/players/data/player_card_repository.dart';
 import 'package:petit_filet/features/players/presentation/player_card_link.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -705,10 +702,7 @@ class _CompletedCompositionCard extends ConsumerWidget {
   ) async {
     final id = entry.seasonPlayerId;
     if (entry.isGuest || entry.isVacant || !_uuid.hasMatch(id)) return;
-    final key =
-        await ref.read(playerCardRepositoryProvider).keyForSeasonPlayer(id);
-    if (key == null || !context.mounted) return;
-    unawaited(context.push(playerCardLocation(key)));
+    await ouvreFicheJoueur(context, ref, id);
   }
 
   static final _uuid = RegExp(

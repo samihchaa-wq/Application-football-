@@ -38,6 +38,7 @@ class _Terrain extends StatefulWidget {
     this.quand,
     this.bas = const [],
     this.surTouche,
+    this.surJoueur,
     super.key,
   });
 
@@ -56,6 +57,9 @@ class _Terrain extends StatefulWidget {
   final List<Widget> bas;
   final VoidCallback? surTouche;
 
+  /// Deux touchers de suite sur un joueur : sa participation au match.
+  final ValueChanged<String>? surJoueur;
+
   @override
   State<_Terrain> createState() => _TerrainState();
 }
@@ -65,6 +69,9 @@ class _TerrainState extends State<_Terrain> {
   final _cleAdresse = GlobalKey();
   Rect _zone = Rect.zero;
   double _haut = 0;
+
+  /// Le dernier joueur touché, où et quand.
+  (String, Offset, DateTime)? _vise;
 
   void _mesure(Rect zone, Size bloc) {
     if (!mounted || (zone == _zone && bloc.height == _haut)) return;
@@ -85,6 +92,22 @@ class _TerrainState extends State<_Terrain> {
   /// Le milieu du cercle, à l'écran.
   Offset get milieu =>
       (context.findRenderObject()! as RenderBox).localToGlobal(_zone.center);
+
+  /// Un toucher affiche le prénom tout de suite ; un deuxième, juste après et
+  /// au même endroit, ouvre la fiche. Le joueur a pu bouger entre les deux.
+  void _touche(Offset p) {
+    final maintenant = DateTime.now();
+    if (_vise case (final qui, final la, final quand)
+        when maintenant.difference(quand) < const Duration(milliseconds: 400) &&
+            (p - la).distance < 40) {
+      _vise = null;
+      widget.surJoueur?.call(qui);
+      return;
+    }
+    final qui = _pelouse.joueur(p);
+    _vise = qui == null ? null : (qui, p, maintenant);
+    if (!_pelouse.touche(p)) widget.surTouche?.call();
+  }
 
   /// L'adresse se touche sur la hauteur d'un doigt, plus que sa ligne.
   bool _surLAdresse(Offset p) {
@@ -249,8 +272,8 @@ class _TerrainState extends State<_Terrain> {
                 onTapUp: (d) {
                   if (_surLAdresse(d.globalPosition)) {
                     showMatchAddressSheet(context, adresse);
-                  } else if (!_pelouse.touche(d.localPosition)) {
-                    widget.surTouche?.call();
+                  } else {
+                    _touche(d.localPosition);
                   }
                 },
                 excludeFromSemantics: true,
