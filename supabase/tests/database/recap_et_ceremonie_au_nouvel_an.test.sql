@@ -122,12 +122,13 @@ reset role;
 select set_config('app.club_id', (select id::text from nouvel_an), true);
 
 -- Les nominés d'un vote terminé ne changent plus : les voix étaient effacées.
+-- L'année visée se lit au nom de l'administrateur : le voisin, lui, n'a aucun match.
+select pg_temp.moi(1);
 create temporary table visee as select private.year_ceremony_target_year() as annee;
 grant select on visee to authenticated;
 insert into public.year_ceremony(year, opened_at, closed_at)
 select annee, now() - interval '1 day', now() from visee
 on conflict (club_id, year) do update set closed_at = excluded.closed_at;
-select pg_temp.moi(1);
 set local role authenticated;
 select throws_ok(
   $$select public.admin_set_year_ceremony_nominees('essai', '{}'::uuid[])$$,
