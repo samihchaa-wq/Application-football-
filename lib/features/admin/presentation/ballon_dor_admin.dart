@@ -17,9 +17,8 @@ import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
 import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
-/// Réglages du Ballon d'or, dans la même section que ceux du récap (Saison) : l'administrateur active la
-/// cérémonie, crée ses catégories, choisit les nominés de chacune et clôture
-/// le vote.
+/// Réglages du Ballon d'or, en un seul bloc comme ceux du récap : l'interrupteur,
+/// puis une page pour les catégories et leurs nominés, une autre pour le vote.
 class BallonDorAdminSection extends ConsumerStatefulWidget {
   const BallonDorAdminSection({super.key});
 
@@ -35,6 +34,9 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
   bool _loading = true;
   bool _failed = false;
   bool _busy = false;
+
+  /// Change à chaque relecture : les pages ouvertes par-dessus se redessinent.
+  final _relu = ValueNotifier(0);
 
   bool _ordre = false;
   int? _clos;
@@ -256,11 +258,118 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     } catch (_) {}
   }
 
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _relu.value++;
+  }
+
+  @override
+  void dispose() {
+    _relu.dispose();
+    super.dispose();
+  }
+
+  /// Une page du bloc, qui suit ce que le bloc relit.
+  Future<void> _page(Widget Function() page) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => ListenableBuilder(
+          listenable: _relu,
+          builder: (_, __) => page(),
+        ),
+      ),
+    );
+  }
+
   Widget _nuit() {
     final actif = _rules[ClubRules.yearCeremonyEnabledKey];
     final jours = _rules[ClubRules.yearCeremonyDaysKey];
     final heure = _rules[ClubRules.yearCeremonyEndHourKey];
     final ouvert = actif?.value == 1;
+    return NuitBulle(
+      titre: 'Ballon d’or',
+      child: NuitLignes([
+        if (actif != null)
+          NuitInterrupteur(
+            key: const ValueKey('club-rule-year_ceremony_enabled'),
+            texte: 'Cérémonie de fin d’année',
+            dit: ouvert
+                ? 'Les joueurs votent pour les nominés.'
+                : 'Choisis les nominés, puis active-la pour ouvrir le vote.',
+            marge: NuitMesures.marge,
+            valeur: ouvert,
+            occupe: _busy,
+            onChange: (v) => _toggle(actif, v),
+          ),
+        NuitLigne(
+          key: const ValueKey('ceremony-categories'),
+          nom: 'Catégories et nominés',
+          dit: _categories.isEmpty
+              ? 'Aucune catégorie'
+              : AppFormats.counted(_categories.length, 'catégorie'),
+          onTap: () {
+            setState(() => _ordre = false);
+            _page(_pageCategories);
+          },
+        ),
+        if (jours != null && heure != null)
+          NuitLigne(
+            key: const ValueKey('ceremony-vote'),
+            nom: 'Vote',
+            dit: '${AppFormats.counted(jours.value, 'jour')}, résultats à '
+                '${heure.value}h00',
+            onTap: () => _page(_pageVote),
+          ),
+      ]),
+    );
+  }
+
+  Widget _pageVote() {
+    final jours = _rules[ClubRules.yearCeremonyDaysKey];
+    final heure = _rules[ClubRules.yearCeremonyEndHourKey];
+    return NuitPage(
+      titre: 'Vote du Ballon d’or',
+      enfants: [
+        NuitBulle(
+          titre: 'Vote',
+          child: NuitLignes([
+            if (jours != null)
+              NuitPas(
+                key: const ValueKey('ceremony-days'),
+                nom: 'Durée du vote',
+                dit: (v) =>
+                    'Le vote reste ouvert ${AppFormats.counted(v, 'jour')}.',
+                valeur: jours.value,
+                min: jours.min,
+                max: jours.max,
+                enregistre: (v) => _setRule(jours, v),
+              ),
+            if (heure != null)
+              NuitPas(
+                key: const ValueKey('ceremony-end-hour'),
+                nom: 'Fin du vote',
+                dit: (v) => 'Les résultats sont dévoilés à ${v}h00.',
+                montre: (v) => '${v}h',
+                valeur: heure.value,
+                min: heure.min,
+                max: heure.max,
+                enregistre: (v) => _setRule(heure, v),
+              ),
+            if (_rules[ClubRules.yearCeremonyEnabledKey]?.value == 1)
+              NuitLigne(
+                key: const ValueKey('ceremony-close'),
+                nom: 'Clôturer le vote maintenant',
+                dit: 'Les résultats sont dévoilés aussitôt',
+                onTap: _close,
+              ),
+          ]),
+        ),
+      ],
+    );
+  }
+
+  Widget _pageCategories() {
     String? dit(int i, CeremonyCategorySetup c) {
       final n = _nomines[c.key]?.players.where((p) => p.nominated).length;
       final finale = i > 0 && i == _categories.length - 1;
@@ -273,124 +382,78 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
       return mots == null ? 'Dévoilée en finale' : '$mots, dévoilée en finale';
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    return NuitPage(
+      titre: 'Catégories du Ballon d’or',
+      enfants: [
         NuitBulle(
-          titre: 'Ballon d’or',
-          child: NuitLignes([
-            if (actif != null)
-              NuitInterrupteur(
-                key: const ValueKey('club-rule-year_ceremony_enabled'),
-                texte: 'Cérémonie de fin d’année',
-                dit: 'Les joueurs votent pour les nominés de chaque '
-                    'catégorie.',
-                marge: NuitMesures.marge,
-                valeur: ouvert,
-                occupe: _busy,
-                onChange: (v) => _toggle(actif, v),
-              ),
-            if (ouvert && jours != null)
-              NuitPas(
-                key: const ValueKey('ceremony-days'),
-                nom: 'Durée du vote',
-                dit: (v) =>
-                    'Le vote reste ouvert ${AppFormats.counted(v, 'jour')}.',
-                valeur: jours.value,
-                min: jours.min,
-                max: jours.max,
-                enregistre: (v) => _setRule(jours, v),
-              ),
-            if (ouvert && heure != null)
-              NuitPas(
-                key: const ValueKey('ceremony-end-hour'),
-                nom: 'Fin du vote',
-                dit: (v) => 'Les résultats sont dévoilés à ${v}h00.',
-                montre: (v) => '${v}h',
-                valeur: heure.value,
-                min: heure.min,
-                max: heure.max,
-                enregistre: (v) => _setRule(heure, v),
-              ),
-            if (ouvert)
-              NuitLigne(
-                key: const ValueKey('ceremony-close'),
-                nom: 'Clôturer le vote maintenant',
-                dit: 'Les résultats sont dévoilés aussitôt',
-                onTap: _close,
-              ),
-          ]),
-        ),
-        if (ouvert)
-          NuitBulle(
-            titre: 'Catégories du Ballon d’or',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_categories.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
-                    child: Text(
-                      'Crée une première catégorie, puis choisis ses nominés.',
-                      style: NuitTexte.texte.enGris,
-                    ),
-                  )
-                else ...[
-                  NuitLignes([
-                    for (final (i, c) in _categories.indexed)
-                      if (_ordre)
-                        _LigneOrdre(
-                          key: ValueKey('ceremony-order-${c.key}'),
-                          nom: c.label,
-                          dit: i > 0 && i == _categories.length - 1
-                              ? 'Dévoilée en finale'
-                              : null,
-                          monte: i == 0 ? null : () => _move(c, -1),
-                          descend: i == _categories.length - 1
-                              ? null
-                              : () => _move(c, 1),
-                        )
-                      else
-                        NuitLigne(
-                          key: ValueKey('ceremony-category-${c.key}'),
-                          nom: c.label,
-                          dit: dit(i, c),
-                          onTap: () => _ouvre(c),
-                        ),
-                  ]),
-                ],
+          titre: 'Catégories',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_categories.isEmpty)
                 Padding(
-                  padding: NuitBulle.dans,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_ordre)
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
+                  child: Text(
+                    'Crée une première catégorie, puis choisis ses nominés.',
+                    style: NuitTexte.texte.enGris,
+                  ),
+                )
+              else ...[
+                NuitLignes([
+                  for (final (i, c) in _categories.indexed)
+                    if (_ordre)
+                      _LigneOrdre(
+                        key: ValueKey('ceremony-order-${c.key}'),
+                        nom: c.label,
+                        dit: i > 0 && i == _categories.length - 1
+                            ? 'Dévoilée en finale'
+                            : null,
+                        monte: i == 0 ? null : () => _move(c, -1),
+                        descend: i == _categories.length - 1
+                            ? null
+                            : () => _move(c, 1),
+                      )
+                    else
+                      NuitLigne(
+                        key: ValueKey('ceremony-category-${c.key}'),
+                        nom: c.label,
+                        dit: dit(i, c),
+                        onTap: () => _ouvre(c),
+                      ),
+                ]),
+              ],
+              Padding(
+                padding: NuitBulle.dans,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_ordre)
+                      NuitBouton.noir(
+                        'Terminer',
+                        icone: NuitIcones.check,
+                        onTap: () => setState(() => _ordre = false),
+                      )
+                    else ...[
+                      NuitBouton.noir(
+                        'Ajouter une catégorie',
+                        key: const ValueKey('ceremony-add-category'),
+                        icone: NuitIcones.ajouter,
+                        onTap: _ouvre,
+                      ),
+                      if (_categories.length > 1) ...[
+                        const SizedBox(height: 8),
                         NuitBouton.noir(
-                          'Terminer',
-                          icone: NuitIcones.check,
-                          onTap: () => setState(() => _ordre = false),
-                        )
-                      else ...[
-                        NuitBouton.noir(
-                          'Ajouter une catégorie',
-                          key: const ValueKey('ceremony-add-category'),
-                          icone: NuitIcones.ajouter,
-                          onTap: _ouvre,
+                          'Changer l’ordre',
+                          onTap: () => setState(() => _ordre = true),
                         ),
-                        if (_categories.length > 1) ...[
-                          const SizedBox(height: 8),
-                          NuitBouton.noir(
-                            'Changer l’ordre',
-                            onTap: () => setState(() => _ordre = true),
-                          ),
-                        ],
                       ],
                     ],
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
+        ),
       ],
     );
   }

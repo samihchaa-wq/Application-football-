@@ -102,6 +102,8 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
 - Désactivée par défaut, aucune catégorie par défaut : l'admin les crée.
 - Vote secret, 1 vote par catégorie, pas de vote pour soi, nominés sans stats.
 - Un badge par catégorie, remis quand le gagnant a vu sa révélation.
+- Réglages en un seul bloc, comme le récap : l'interrupteur, « Catégories et
+  nominés », « Vote ». Les nominés se préparent cérémonie coupée (01/01).
 
 ## Interface
 - Tablette et ordinateur : **une vraie mise en page, choisie selon la place

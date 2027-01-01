@@ -95,6 +95,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Catégories et nominés'));
+    await tester.pumpAndSettle();
   }
 
   Future<void> openDeleteDialog(WidgetTester tester, _FakeCeremony repo) async {

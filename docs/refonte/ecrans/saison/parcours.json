@@ -1,5 +1,7 @@
 {
-  "saison": ["@finir", "@stats", "@clot", "@ordre", "@ordre,@deplace/2", "@nouvelle", "@pas/jours"],
+  "saison": ["@finir", "@stats", "@categories", "@vote"],
+  "categories": ["@ordre", "@ordre,@deplace/2", "@nouvelle"],
+  "vote": ["@clot", "@pas/jours"],
   "aucune": ["@cree", "@cree,@creeOk"],
   "categorie": ["@nomine/Adam Keller", "@supprime", "@nomine/Adam Keller,@retour"]
 }

@@ -18,6 +18,7 @@
 
 - **Décision de Samih** : ouverture automatique du 20 décembre à 12 h au 31 décembre à 23 h 59, « Ouvrir dès maintenant » gardé. Première fois : décembre 2027. Un récap 2026 ouvert à la main reste ouvert jusqu'à sa fermeture, ou jusqu'au 20 décembre 2027. Règles : [règles de fonctionnement](regles-metier.md).
 - **Migration `20270101180000`** : pas appliquée en ligne.
+- **Même branche, à sa demande** : le Ballon d'or réglé en un seul bloc (interrupteur, « Catégories et nominés », « Vote ») ; « Identité et maillots » retiré de « Réglages du club », déjà présent une page avant.
 - **Attend Samih** : « fusionne ».
 
 ## Photos des joueurs (29 décembre, branche `claude/affectionate-babbage-i5mk23`)
