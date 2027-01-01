@@ -11,7 +11,7 @@
 
 ## Retouches du 1er janvier (branche `claude/eager-volta-0k2jlx`)
 
-- **Fait**, « Ok » de Samih pour la mise en ligne : ballon et crampon séparés au milieu du joueur, avec un contour fin ; dernières rencontres (match et pronos) à cinq sur une ligne, date en chiffres, sans le mot du résultat. Règles dans `AGENTS.md`.
+- **En ligne** depuis le 1er janvier à 6 h 37 (PR #683), après le « Ok » de Samih. Vérifié : le site sert exactement cette version et démarre sans erreur. Pas vérifié : un vrai téléphone. Ballon et crampon séparés au milieu du joueur, avec un contour fin ; dernières rencontres (match et pronos) à cinq sur une ligne, date en chiffres, sans le mot du résultat. Règles dans `AGENTS.md`.
 - **Fait en base**, à la demande de Samih : badge « Triple passe » retiré à deux joueurs qui n'ont jamais fait trois passes dans un match. Il était revenu par la copie automatique de l'ancienne appli, arrêtée depuis le 28 décembre.
 
 ## Photos des joueurs (29 décembre, branche `claude/affectionate-babbage-i5mk23`)
