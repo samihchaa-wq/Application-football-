@@ -11,7 +11,7 @@
 
 ## Retouches du 1er janvier (branche `claude/eager-volta-0k2jlx`)
 
-- **Fait, pas encore en ligne** : ballon et crampon séparés au milieu du joueur, avec un contour fin ; dernières rencontres (match et pronos) à cinq sur une ligne, date en chiffres, sans le mot du résultat. Règles dans `AGENTS.md`.
+- **Fait**, « Ok » de Samih pour la mise en ligne : ballon et crampon séparés au milieu du joueur, avec un contour fin ; dernières rencontres (match et pronos) à cinq sur une ligne, date en chiffres, sans le mot du résultat. Règles dans `AGENTS.md`.
 - **Fait en base**, à la demande de Samih : badge « Triple passe » retiré à deux joueurs qui n'ont jamais fait trois passes dans un match. Il était revenu par la copie automatique de l'ancienne appli, arrêtée depuis le 28 décembre.
 
 ## Photos des joueurs (29 décembre, branche `claude/affectionate-babbage-i5mk23`)
@@ -28,7 +28,7 @@
 - **Montré à Samih** : l'image avant / après, et une [page où l'accueil bouge](https://claude.ai/artifact/6suvgwToYVsqXc3fvWADWK) avec le nombre d'images par seconde. L'ancienne [page d'essai](https://claude.ai/artifact/FuhYvVDhnE5bCFkBEWKeb6) garde les matières premières et l'atelier.
 - **En ligne** depuis le 1er janvier à 2 h 42, migration `20261231180000` comprise, après le « oui » de Samih. Vérifié : les fichiers du site, les 283 migrations, les avatars déjà faits gardés.
 - **Pas vérifié** : un vrai téléphone sur l'accueil.
-- **Attend Samih** : l'essai « plus beau » de la brésilienne (ombres, lumière, pelouse). Son « Avant / Après » est sur la page où l'accueil bouge. Code : le commit « Essai, pas encore validé » de la branche, jamais en ligne sans son « oui ». Ensuite, une étape à la fois : les attitudes, puis les plis du maillot.
+- **Attend Samih** : l'essai « plus beau » de la brésilienne (ombres, lumière, pelouse). Son « Avant / Après » est sur la page où l'accueil bouge. Code : le commit `07fb9224`, annulé juste après pour ne pas partir en ligne sans son « oui » ; le reprendre, c'est annuler cette annulation. Ensuite, une étape à la fois : les attitudes, puis les plis du maillot.
 - **Plus tard** : retirer de la base les anciennes colonnes et les trois anciennes fonctions des avatars, quand plus aucun téléphone n'a la version d'avant. Nouvelle migration, avec accord.
 - **À proposer** : les maquettes des écrans (`docs/refonte`, 40 Mo) ont fini de servir de modèle ; deux d'entre elles, l'accueil et le Profil, montrent encore l'ancien personnage.
 - **Ses mots, à garder** : « ultra réalistes », « naturel et cohérent, pas découpé mais fluide » ; seulement ce qui se fait vraiment dans une brésilienne ; « de face le visage est juste incroyable », ne plus y toucher. Refusés : cheveux en « boudins » ou en « casques playmobil », poils « en pack », barbes « que personne n'a ».

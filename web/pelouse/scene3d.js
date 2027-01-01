@@ -5,7 +5,7 @@ const T=window.TROIS;if(!T)return;
    couché vers le haut de l'écran, comme sur un plan illustré : on voit ainsi les visages, les maillots et les numéros. */
 const {lerp,clamp,smooth,Spring}=PF,PI=Math.PI,TAU=PI*2,hyp=Math.hypot,RAYON=9.15;
 const COUCHE=60*PI/180,SI=Math.sin(COUCHE),CO=Math.cos(COUCHE),PLAT=CO,LEV=1.4; /* LEV : les joueurs passent toujours devant ce qui est peint au sol */
-const INCLINE=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-COUCHE),OX=-.58,OZ=.38; /* OX, OZ : où tombe l'ombre d'un point haut d'un mètre */
+const INCLINE=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-COUCHE),OX=-.42,OZ=.225; /* OX, OZ : où tombe l'ombre d'un point haut d'un mètre */
 const col=h=>new T.Color(h),rnd=(a,b)=>a+Math.random()*(b-a);
 let R=null; /* un seul rendu pour toute la page */
 
@@ -61,7 +61,7 @@ vec2 fleurs(vec2 P,float aa,float ve){
   return vec2(1.-smoothstep(p-aa,p+aa,l),1.-smoothstep(R*.36-aa,R*.36+aa,l));}`})(PF.tonte);
 
 /* ---------- le sol : tonte, brins dessinés un par un, lignes à la craie, texte peint ---------------- */
-const SOL=`varying vec2 vSol;uniform sampler2D uTexte;uniform vec4 uTxt,uTrait;uniform vec3 uVertA,uVertB;uniform vec2 uOnde,uFait;uniform float uLw,uTrou,uArc,uTemps,uTxtP,uPx;uniform vec2 uCap;uniform vec3 uTond;uniform sampler2D uGrain,uOmbre;uniform vec2 uEcran;
+const SOL=`varying vec2 vSol;uniform sampler2D uTexte;uniform vec4 uTxt,uTrait;uniform vec3 uVertA,uVertB;uniform vec2 uOnde,uFait;uniform float uLw,uTrou,uArc,uTemps,uTxtP,uPx;uniform vec2 uCap;uniform vec3 uTond;
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float ligne(float d,float aa){return 1.-smoothstep(uLw-aa,uLw+aa,abs(d));}
@@ -98,43 +98,35 @@ float texteSol(vec2 p){vec2 u=vec2(p.x,p.y-uTxt.z)/uTxt.x*.5+.5;
 void main(){
   vec2 p=vSol;float px=uPx,aa=max(fwidth(p.x)+fwidth(p.y),.004)*.5,pres=1.-smoothstep(.13,.24,px),loin=smoothstep(.17,.26,px);
   float ve=vent(p)+uOnde.y*3.*exp(-pow((length(p)-uOnde.x)/1.4,2.));
-  /* l'herbe rase : un grain de brins fins, et de grandes nuances douces */
-  vec2 g1=texture2D(uGrain,p/5.1).rg,g2=texture2D(uGrain,p.yx/6.7+.37).rg;
-  float gr=g1.r*.62+g2.r*.38-.5,nu=texture2D(uGrain,p/46.+.13).g*.62+texture2D(uGrain,p.yx/19.+.61).g*.38-.5;
-  /* la tonte croisée, comme sur les beaux terrains : le bord d'une bande n'est jamais un trait */
-  float ba=smoothstep(-.14,.14,sin((p.y+gr*.5+nu*.4)*.55411)),bb=smoothstep(-.14,.14,sin((p.x+gr*.5+nu*.4)*.55411+.9));
-  vec3 c=mix(uVertA,uVertB,mix(ba,ba*.80+bb*.20,pres));
+  /* la tonte croisée, comme sur les beaux terrains ; de loin, on ne garde que les grandes bandes */
+  float ba=smoothstep(-.03,.03,sin(p.y*.55411)),bb=smoothstep(-.03,.03,sin(p.x*.55411+.9));
+  vec3 c=mix(uVertA,uVertB,mix(ba,ba*.74+bb*.26,pres));
   vec2 b1=vec2(0.,.5),b2=vec2(0.,.5),P=vec2(-p.y,p.x);float so=uTond.y,brin=0.;
   /* le terrain qu'on tond : des bandes nettes là où il vient de passer, une herbe plus sombre ailleurs */
   if(so>0.){float b=step(mod(floor((P.y+38.)/${PF.tonte.L.toFixed(4)}),2.),.5);c=mix(c,mix(mix(uVertA,uVertB,b),mix(uVertA,uVertB,.34)*vec3(1.,.97,.86),smoothstep(0.,.62,herbe(P))*.9),so);}
   /* tout le terrain à l'écran : les mêmes brins, dessinés plus grands, toujours la pointe vers le haut */
-  c*=1.+gr*.62+nu*.30;c*=mix(vec3(1.),vec3(1.05,1.,.86),clamp(nu*1.6+.2,0.,1.));
+  if(loin>.01){float e=mix(.27,.6,so);vec2 g=vec2(p.x*uCap.x-p.y*uCap.y,p.x*uCap.y+p.y*uCap.x)*e;b1=brins(g,vec2(.52,1.02),3.,aa*e,.062,ve);b2=brins(g+vec2(.21,.37),vec2(.41,.70),41.,aa*e,.045,ve);
+    c*=1.+loin*(b2.x*(b2.y-.52)*.20+b1.x*(b1.y-.47)*.26);}
+  if(pres>.01){b1=brins(p,vec2(.52,1.02),3.,aa,.062,ve);b2=brins(p+vec2(.21,.37),vec2(.41,.70),41.,aa,.045,ve);
+    c*=1.+pres*(b2.x*(b2.y-.52)*.20);c*=1.+pres*(b1.x*(b1.y-.47)*.30);
+    /* çà et là, une touffe plus claire */
+    vec2 ti=floor(p/2.7),tr=h2(ti+91.);if(tr.x<.34){vec2 d=p-(ti+.25+.5*vec2(tr.y,fract(tr.x*17.)))*2.7;float m=0.;
+      for(int i=-2;i<3;i++){float k=float(i),L=.62-.09*abs(k),t=clamp(-d.y/L,0.,1.);m=max(m,step(0.,-d.y)*step(-d.y,L)*(1.-smoothstep((1.-t)*.055-aa,(1.-t)*.055+aa,abs(d.x-(k*.17+ve*.05)*t*t*1.5-k*.030))));}
+      c=mix(c,c*1.34,m*pres*.8);}}
   c*=1.+.035*ve*pres;
   if(so>0.){float bas=so*smoothstep(uTond.z,uTond.z+7.,P.y);vec2 a=haute(P,vec2(.95,2.4),1.,aa,ve),b=haute(P,vec2(.86,2.),-1.,aa,ve);
     c=mix(c,mix(uVertA*.80,uVertB*1.22,b.y),b.x*bas*.60);c=mix(c,mix(uVertA*.82,uVertB*1.44,a.y*a.y),a.x*bas*.80);brin=bas*a.x;}
   /* la peinture blanche suit les brins : son bord est taillé dans l'herbe */
-  vec2 co=vec2(gr*.30,gr*.22);
-  float bl=max(craie(p+co*.30,aa*1.1),texteSol(p+co*.30));
+  vec2 co=pres*vec2((b1.y-.5)*.10,.07)*b1.x;
+  float bl=max(craie(p+co*.30,aa*1.1),texteSol(p+co*.40));
   /* l'herbe haute passe devant les lignes : la tondeuse les dégage */
   if(so>0.){bl=max(bl,so*(1.-smoothstep(uLw*2.-aa,uLw*2.+aa,length(p))))*(1.-.88*brin);}
-  c=mix(c,vec3(.97,.98,.96)*(1.+gr*.16),bl);
+  c=mix(c,vec3(1.)*(1.-pres*(.045*b1.x+.03*b2.x*b2.y)),bl);
   if(so>0.){vec2 f=fleurs(P,aa*1.2,ve)*so;c=mix(c,vec3(.98),f.x);c=mix(c,vec3(1.,.62,.05),f.y);}
   c*=1.+uOnde.y*.7*exp(-pow((length(p)-uOnde.x)/1.25,2.));
-  /* éclairé au milieu, plus sombre vers les bords */
-  c*=mix(1.12,.60,smoothstep(.12,.80,length((gl_FragCoord.xy/uEcran-.5)*vec2(1.,1.15))));
-  vec2 om=texture2D(uOmbre,gl_FragCoord.xy/uEcran).rg;
-  c*=mix(vec3(1.),vec3(.30,.40,.46),om.r);c*=1.-.62*om.g;
   gl_FragColor=vec4(c,1.);
   #include <colorspace_fragment>
 }`;
-
-/* le grain de l'herbe, calculé une fois : rouge, des brins fins presque droits ; vert, des nuages doux. Il se répète sans raccord */
-function grain(){
-  const N=256,a=new Float32Array(N*N).fill(.5),o=new Uint8Array(N*N*2);let g=7;const h=()=>(g=(g*16807)%2147483647)/2147483647,W=x=>((x%N)+N)%N;
-  for(let i=0;i<15000;i++){let x=h()*N,y=h()*N;const l=5+h()*8,d=(h()-.5)*.7,t=h();for(let j=0;j<l;j++){const k=W(y|0)*N+W(x|0),f=.75*(1-j/l*.5);a[k]+=(t-a[k])*f;x+=d;y++}}
-  const nuage=(c)=>{const v=Array.from({length:c*c},h);return(x,y)=>{const u=x/N*c,w=y/N*c,i=u|0,j=w|0,p=u-i,q=w-j,P=p*p*(3-2*p),Q=q*q*(3-2*q),e=(m,n)=>v[(n%c)*c+m%c];return lerp(lerp(e(i,j),e(i+1,j),P),lerp(e(i,j+1),e(i+1,j+1),P),Q)}},n1=nuage(5),n2=nuage(11),n3=nuage(23);
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const k=y*N+x;o[k*2]=255*clamp(a[k]);o[k*2+1]=255*clamp(n1(x,y)*.5+n2(x,y)*.3+n3(x,y)*.2)}
-  const t=new T.DataTexture(o,N,N,T.RGFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t}
 
 /* ---------- construction ---------------------------------------------------------------------------- */
 function construire(){
@@ -143,7 +135,7 @@ function construire(){
   const sc=new T.Scene(),cam=new T.PerspectiveCamera(40,1,.5,900);sc.background=col('#277539');
   const vide=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1);vide.needsUpdate=true;
   const V=x=>({value:x});
-  gl.autoClear=true;R={cv,gl,sc,cam,u:{uTexte:V(vide),uTxt:V(new T.Vector4(8,1,0,0)),uTrait:V(new T.Vector4(1,1,1,1)),uOnde:V(new T.Vector2()),uFait:V(new T.Vector2()),uLw:V(.13),uTrou:V(0),uArc:V(1),uTemps:V(0),uTxtP:V(0),uPx:V(.09),uCap:V(new T.Vector2(1,0)),uTond:V(new T.Vector3()),uGrain:V(grain()),uOmbre:V(vide),uEcran:V(new T.Vector2(1,1)),uVertA:V(col('#226c37')),uVertB:V(col('#2c7f41'))}};
+  R={cv,gl,sc,cam,u:{uTexte:V(vide),uTxt:V(new T.Vector4(8,1,0,0)),uTrait:V(new T.Vector4(1,1,1,1)),uOnde:V(new T.Vector2()),uFait:V(new T.Vector2()),uLw:V(.13),uTrou:V(0),uArc:V(1),uTemps:V(0),uTxtP:V(0),uPx:V(.09),uCap:V(new T.Vector2(1,0)),uTond:V(new T.Vector3()),uVertA:V(col('#226c37')),uVertB:V(col('#2c7f41'))}};
   const sol=new T.Mesh(new T.PlaneGeometry(900,900).rotateX(-PI/2),new T.ShaderMaterial({depthWrite:false,uniforms:R.u,vertexShader:'varying vec2 vSol;void main(){vSol=position.xz;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:SOL}));sol.renderOrder=-1;sc.add(sol);
   R.G=pieces(200,16,3);R.D=pieces(60,14,4);sc.add(R.G.M,R.D.M);
   /* les joueurs, et le ballon : le même que dans leurs gestes */
@@ -174,39 +166,38 @@ function buts(){ /* poteaux ronds et filet */
 
 /* le vert de « Présent » */
 const VERT='#43e894';
-/* Les ombres : chaque membre, couché sur l'herbe dans la direction du soleil. Elles se peignent d'abord à part, sans s'additionner :
-   le corps entier fait une seule tache, qui part des pieds. rouge : l'ombre du soleil ; vert : là où ça touche le sol */
+/* Les ombres : une trace douce par membre, posée sur l'herbe. Au ras du sol elle est nette et sombre ; plus le membre est haut,
+   plus elle s'éloigne et s'efface. */
 function ombres(){
- const N=1000,g=new T.PlaneGeometry(2,2).rotateX(-PI/2),forme=new T.InstancedBufferAttribute(new Float32Array(N*4),4),force=new T.InstancedBufferAttribute(new Float32Array(N*2),2);g.setAttribute('aO',forme);g.setAttribute('aF',force);
- const m=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,blending:T.CustomBlending,blendEquation:T.MaxEquation,blendSrc:T.OneFactor,blendDst:T.OneFactor,
-  vertexShader:`attribute vec4 aO;attribute vec2 aF;varying vec4 o;varying vec2 p,f;
-   void main(){o=aO;f=aF;float r=max(aO.y,aO.z)+aO.w;p=position.xz*vec2(aO.x+r,r);gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec4 o;varying vec2 p,f;
-   float loin(){float h=2.*o.x;vec2 a=vec2(abs(p.y),p.x+o.x);if(h<1e-3)return length(a)-max(o.y,o.z);
-    float b=clamp((o.y-o.z)/h,-.98,.98),c=sqrt(1.-b*b),k=dot(a,vec2(-b,c));return k<0.?length(a)-o.y:k>c*h?length(a-vec2(0.,h))-o.z:dot(a,vec2(c,b))-o.y;}
-   void main(){float d=loin(),e=max(o.w,.7*fwidth(d));gl_FragColor=vec4(f*(1.-smoothstep(-e,e,d)),0.,1.);}`});
- const M=new T.InstancedMesh(g,m,N),mat=new T.Matrix4(),sc=new T.Scene();M.frustumCulled=false;M.count=0;sc.add(M);
- const cible=new T.WebGLRenderTarget(4,4,{depthBuffer:false,format:T.RGFormat});R.u.uOmbre.value=cible.texture;const taille=new T.Vector2(),noir=new T.Color(0),fond=new T.Color();
- /* de (x,z), rayon r, à (u,v), rayon q ; bord flou ; force au soleil, force au contact */
- const trace=(x,z,u,v,r,q,flou,op,co)=>{
-  if(M.count>=N||op<.004&&co<.004)return;
-  const dx=u-x,dz=v-z,l=hyp(dx,dz),ca=l?dx/l:1,sa=l?dz/l:0,b=Math.max(r,q)+flou,a=l*.5+b;
+ const N=1000,g=new T.PlaneGeometry(2,2).rotateX(-PI/2),forme=new T.InstancedBufferAttribute(new Float32Array(N*4),4);g.setAttribute('aO',forme);
+ const m=new T.ShaderMaterial({transparent:true,depthWrite:false,
+  vertexShader:`attribute vec4 aO;varying vec4 o;varying vec2 p;
+   void main(){o=aO;p=position.xz*vec2(aO.x+aO.y+aO.z,aO.y+aO.z);gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec4 o;varying vec2 p;
+   void main(){vec2 v=vec2(max(0.,abs(p.x)-o.x),p.y);float d=length(v),a=max(o.z,.65*fwidth(d));
+   gl_FragColor=vec4(.001,.008,.009,(1.-smoothstep(o.y-a,o.y+a,d))*o.w);
+   #include <colorspace_fragment>
+   }`});
+ const M=new T.InstancedMesh(g,m,N),mat=new T.Matrix4();M.frustumCulled=false;M.count=0;M.renderOrder=1;R.sc.add(M);
+ /* de (x,z) à (u,v), rayon r, bord flou, force op */
+ const trace=(x,z,u,v,r,flou,op)=>{
+  if(M.count>=N||op<.004)return;
+  const dx=u-x,dz=v-z,l=hyp(dx,dz),ca=l?dx/l:1,sa=l?dz/l:0,a=l*.5+r+flou,b=r+flou;
   mat.set(ca*a,0,-sa*b,(x+u)*.5,0,1,0,.026,sa*a,0,ca*b,(z+v)*.5,0,0,0,1);
-  forme.setXYZW(M.count,l*.5,r,q,flou);force.setXY(M.count,op,co);M.setMatrixAt(M.count++,mat)};
+  forme.setXYZW(M.count,l*.5,r,flou,op);M.setMatrixAt(M.count++,mat)};
  R.ombres={
   debut(ya){M.count=0;M.rotation.y=ya},
-  /* un membre, de (x,z) à la hauteur h jusqu'à (u,v) à la hauteur k, rayons r et q ; s : la taille du joueur */
-  membre(x,z,h,u,v,k,r,q,pied,s){
+  /* un membre, de (x,z) à la hauteur h jusqu'à (u,v) à la hauteur k ; s : la taille du joueur */
+  membre(x,z,h,u,v,k,r,pied,s){
    const H=Math.max(0,(h+k)/2/s);
-   trace(x+OX*h,z+OZ*h,u+OX*k,v+OZ*k,r,q,s*(.014+.030*H),.92-.20*clamp(H/1.8),0);
-   if(pied)trace(x,z,u,v,r*1.5,q*1.5,s*(.05+H*.2),0,1-smooth(.02,.22,H))},
+   trace(x+OX*h,z+OZ*h,u+OX*k,v+OZ*k,r,s*(.05+.09*H),pied?.26:.13);
+   if(pied)trace(x,z,u,v,r,s*(.05+H*.23),.5*(1-smooth(.02,.26,H)))},
   /* une pièce d'un outil, large et posée bas */
-  outil(x,z,h,u,v,k,r,s){trace(x+OX*h,z+OZ*h,u+OX*k,v+OZ*k,r,r,s*.05,.85,0)},
+  outil(x,z,h,u,v,k,r,s){trace(x+OX*h,z+OZ*h,u+OX*k,v+OZ*k,r,s*.13,.34)},
   /* le ballon, de rayon r, le bas à la hauteur h */
-  balle(x,z,h,r,s,vu){const H=h+r,X=x+OX*H,Z=z+OZ*H;trace(X,Z,X,Z,r*vu,r*vu,s*(.014+.030*h/s),vu*(.92-.30*smooth(0,3,h/s)),0);trace(x,z,x,z,r*vu,r*vu,s*(.05+.2*h/s),0,vu*(1-smooth(0,.35,h/s)))},
-  fin(){M.instanceMatrix.needsUpdate=forme.needsUpdate=force.needsUpdate=true;
-   const gl=R.gl;gl.getDrawingBufferSize(taille);R.u.uEcran.value.copy(taille);const w=Math.ceil(taille.x*.6),h=Math.ceil(taille.y*.6);if(cible.width!==w||cible.height!==h)cible.setSize(w,h);
-   gl.getClearColor(fond);const al=gl.getClearAlpha();gl.setClearColor(noir,1);gl.setRenderTarget(cible);gl.clear();gl.render(sc,R.cam);gl.setRenderTarget(null);gl.setClearColor(fond,al)}}}
+  balle(x,z,h,r,s,vu){const X=x+OX*h,Z=z+OZ*h;trace(X,Z,X,Z,r*vu,s*(.03+.07*h/s),vu*(.56-.34*smooth(0,1.9,h/s)))},
+  fin(){M.visible=M.count>0;M.instanceMatrix.needsUpdate=forme.needsUpdate=true}}}
+
 function anneaux(){ /* les places libres, en pointillé sur l'herbe ; et sous ton joueur, un cercle plein bordé de sombre (opacité de 2 à 3) */
   const N=40,g=new T.PlaneGeometry(2,2).rotateX(-PI/2),a=new T.InstancedBufferAttribute(new Float32Array(N*4),4);g.setAttribute('aC',a);
   const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:R.u.uTemps},vertexShader:'attribute vec4 aC;varying vec4 c;varying vec2 p;void main(){c=aC;p=position.xz;gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',
