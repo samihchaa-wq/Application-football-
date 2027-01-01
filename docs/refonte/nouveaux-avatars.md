@@ -76,7 +76,7 @@ Une seule demande de fusion (#682), mise en ligne d'un coup : l'ancien et le nou
 2. **Accueil** : fait. Les mêmes joueurs, le jeu de passes, la version légère.
 3. **Profil** : fait. Le visage.
 4. **Grand tri** : fait, seulement pour ce que le nouveau remplace. Partis : l'ancien dessin des joueurs et leurs gestes, l'ancien jongleur, leurs essais, les sources de l'ancienne maquette de l'accueil, la maquette des anciens niveaux, la note de l'ancienne Brésilienne.
-5. **Avant / après** : montré le 31 décembre. Reste le « oui » de Samih, puis la mise en ligne.
+5. **Avant / après** : montré le 31 décembre, « oui » de Samih le 1er janvier, en ligne le même jour à 2 h 42.
 
 ## La mise en ligne, répétée sur une copie (1er janvier 2027)
 
