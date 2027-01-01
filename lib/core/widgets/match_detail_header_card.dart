@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
@@ -146,43 +148,12 @@ class _FenetreNuit extends StatelessWidget {
                 child: Container(
                   color: enRoute ? Colors.transparent : bandeau,
                   padding: const EdgeInsets.fromLTRB(14, 7, 14, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: MotsNuit(
-                              {0: semaine, 1: nuitJourDeMatch(jour)},
-                              child: Text(
-                                '$semaine ${nuitJourEnMots(jour, annee: true)}',
-                                style: NuitTexte.grand.enFort,
-                              ),
-                            ),
-                          ),
-                          if (card.showTime) ...[
-                            const SizedBox(width: 12),
-                            MotsNuit(
-                              {2: heure},
-                              child: Text(heure, style: NuitTexte.grand.enFort),
-                            ),
-                          ],
-                        ],
-                      ),
-                      // Un match entre nous l'annonce déjà au centre.
-                      if (!entreNous && type.isNotEmpty)
-                        MorceauNuit(
-                          PieceNuit.type,
-                          child: Text(
-                            type,
-                            style: NuitTexte.petit.copyWith(
-                              color: const Color(0xFFDBE4F5),
-                              height: 18 / 15,
-                            ),
-                          ),
-                        ),
-                    ],
+                  // Un match entre nous l'annonce déjà au centre.
+                  child: _Quand(
+                    semaine: semaine,
+                    jour: jour,
+                    heure: card.showTime ? heure : null,
+                    type: entreNous ? '' : type,
                   ),
                 ),
               ),
@@ -336,6 +307,117 @@ class _FenetreNuit extends StatelessWidget {
   }
 }
 
+/// Quand : la date, le type de match et l'heure sur une seule ligne, séparés
+/// par un trait très fin, et de la même taille. Ils se serrent ensemble au
+/// besoin ; trop peu de place (très petit téléphone, texte agrandi), le type
+/// passe dessous.
+class _Quand extends StatelessWidget {
+  const _Quand({
+    required this.semaine,
+    required this.jour,
+    required this.heure,
+    required this.type,
+  });
+
+  final String semaine;
+  final DateTime jour;
+  final String? heure;
+  final String type;
+
+  /// De chaque côté d'un trait.
+  static const _ecart = 8.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, c) {
+          final grand = NuitTexte.grand.enFort;
+          final date = '$semaine ${nuitJourEnMots(jour, annee: true)}';
+          final court = type.replaceFirst('Championnat', 'Champ.');
+          final traits = heure == null ? 1 : 2;
+          final place = c.maxWidth - traits * (2 * _ecart + 1);
+          final besoin = [
+            date,
+            court,
+            if (heure != null) heure!,
+          ].fold(0.0, (l, mot) => l + _largeur(context, mot, grand));
+          final taille = math.min(24.0, 24 * place / besoin);
+          final uneLigne = type.isNotEmpty && taille >= 15;
+          final style = uneLigne ? grand.copyWith(fontSize: taille) : grand;
+
+          final laDate = MotsNuit(
+            {0: semaine, 1: nuitJourDeMatch(jour)},
+            child: Text(date, style: style),
+          );
+          final lHeure = heure == null
+              ? null
+              : MotsNuit({2: heure!}, child: Text(heure!, style: style));
+          final leType = type.isEmpty
+              ? null
+              : MorceauNuit(
+                  PieceNuit.type,
+                  // Un lecteur d'écran dit le mot entier.
+                  child: Text(
+                    uneLigne ? court : type,
+                    semanticsLabel: type,
+                    style: style,
+                  ),
+                );
+          if (uneLigne) {
+            return ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 28),
+              child: Row(
+                children: [
+                  laDate,
+                  const _TraitFin(),
+                  Expanded(child: Center(heightFactor: 1, child: leType)),
+                  if (lHeure != null) ...[const _TraitFin(), lHeure],
+                ],
+              ),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: laDate),
+                  if (lHeure != null) ...[const SizedBox(width: 12), lHeure],
+                ],
+              ),
+              if (leType != null) leType,
+            ],
+          );
+        },
+      );
+}
+
+/// Un trait debout, aussi fin que l'écran sait le montrer.
+class _TraitFin extends StatelessWidget {
+  const _TraitFin();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: .5,
+        height: 18,
+        margin: const EdgeInsets.symmetric(horizontal: _Quand._ecart),
+        color: const Color(0x80FFFFFF),
+      );
+}
+
+/// La place que prend [ligne], écrite d'un trait.
+double _largeur(BuildContext context, String ligne, TextStyle style) {
+  final p = TextPainter(
+    text: TextSpan(text: ligne, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final w = p.width + 1;
+  p.dispose();
+  return w;
+}
+
 /// Une équipe : son nom entier, et l'écusson pour la nôtre.
 class _Cote extends StatelessWidget {
   const _Cote(
@@ -353,25 +435,12 @@ class _Cote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = NuitTexte.texte.enDemi;
-    final echelle = MediaQuery.textScalerOf(context);
-    double largeur(String ligne) {
-      final p = TextPainter(
-        text: TextSpan(text: ligne, style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: echelle,
-        maxLines: 1,
-      )..layout();
-      final w = p.width + 1;
-      p.dispose();
-      return w;
-    }
-
     final texte = Flexible(
       child: LayoutBuilder(
         builder: (context, c) => Text(
           CalendarTeamName.balancedLines(
             nom,
-            largeur,
+            (ligne) => _largeur(context, ligne, style),
             c.maxWidth,
             lineLimit: 6,
           ).join('\n'),
