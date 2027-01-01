@@ -1,5 +1,6 @@
 import 'package:petit_filet/features/players/data/player_card_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 /// Adresse de la fiche joueur dans l'onglet Statistiques.
@@ -32,6 +33,19 @@ PlayerCardKey? playerCardKeyFromUri(Uri uri) {
     fullName: fullName,
     isGoalkeeper: params['gardien'] == '1',
   );
+}
+
+/// Ouvre la fiche d'un joueur de la saison. Rien pour qui n'en a pas.
+Future<void> ouvreFicheJoueur(
+  BuildContext context,
+  WidgetRef ref,
+  String seasonPlayerId,
+) async {
+  final key = await ref
+      .read(playerCardRepositoryProvider)
+      .keyForSeasonPlayer(seasonPlayerId);
+  if (key == null || !context.mounted) return;
+  context.push(playerCardLocation(key)).ignore();
 }
 
 /// Onglet des Statistiques de l'adresse courante (`?section=`), s'il y en a.

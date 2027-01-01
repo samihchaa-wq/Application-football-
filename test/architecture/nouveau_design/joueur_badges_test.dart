@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
+import 'package:petit_filet/features/avatar/data/avatar_repository.dart';
+import 'package:petit_filet/features/avatar/domain/avatar.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/data/featured_badges_repository.dart';
 import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
@@ -309,6 +311,7 @@ List<Override> _r({
                 goals: 7,
                 hdm: 3),
           ]),
+      avatarDuJoueurProvider.overrideWith((ref, id) async => Avatar.base),
       statisticsBadgeEmblemsProvider.overrideWith((ref) async => {
             if (!debut)
               'p1': const [

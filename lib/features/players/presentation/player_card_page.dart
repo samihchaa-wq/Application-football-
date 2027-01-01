@@ -8,6 +8,9 @@ import 'package:petit_filet/features/matches/presentation/widgets/calendar_carte
 import 'package:petit_filet/features/players/presentation/dessins_nuit.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
+import 'package:petit_filet/features/avatar/data/avatar_repository.dart';
+import 'package:petit_filet/features/avatar/domain/avatar.dart';
+import 'package:petit_filet/features/avatar/presentation/visage_avatar.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
 import 'package:petit_filet/features/badges/presentation/badge_detail_sheet.dart';
@@ -59,6 +62,7 @@ class _PlayerCardPageState extends ConsumerState<PlayerCardPage> {
     ref.invalidate(playerCardDetailsProvider(key));
     ref.invalidate(playerSeasonStatsProvider(key));
     ref.invalidate(playerCardBadgesProvider);
+    ref.invalidate(avatarDuJoueurProvider);
     await ref.read(playerCardDetailsProvider(key).future);
   }
 
@@ -196,6 +200,7 @@ class _Hero extends ConsumerWidget {
       surnom: nickname,
       photo: photoUrl,
       gardien: isGoalkeeper,
+      avatar: ref.watch(avatarDuJoueurProvider(profileId)),
       badge: badge,
     );
   }
