@@ -291,6 +291,13 @@ void main() {
           expect(ballon.height, lessThanOrEqualTo(15));
           expect(crampons.height, lessThanOrEqualTo(15));
           expect(ballon.bottom, lessThan(crampons.top));
+          // Le trait imaginaire qui les sépare passe au milieu du joueur.
+          expect(
+            (ballon.bottom + crampons.top) / 2,
+            moreOrLessEquals(
+              t.getCenter(find.byType(MaterialApp)).dy + 40 * (.56 - .5),
+            ),
+          );
           // Le nombre, à partir de deux seulement, en haut à droite.
           expect(find.text('1'), findsNothing);
           for (final (n, ou) in [(buts, ballon), (passes, crampons)]) {
@@ -301,6 +308,18 @@ void main() {
           }
         }
       }
+    }
+  });
+
+  test('un ballon ou un crampon seul : en plein milieu du joueur', () {
+    const taille = 50.0;
+    for (final buts in [true, false]) {
+      final (ballon, crampon) =
+          ReperesNuit.hauteurs(taille, buts: buts, passes: !buts);
+      expect(
+        taille / 2 + (buts ? ballon : crampon) + ReperesNuit.haut / 2,
+        moreOrLessEquals(taille * ReperesNuit.milieu),
+      );
     }
   });
 

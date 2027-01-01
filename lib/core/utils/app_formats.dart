@@ -12,6 +12,14 @@ class AppFormats {
   /// Numéro du jour écrit à la française : « 1er » le premier, sinon « 12 ».
   static String dayOfMonth(int day) => day == 1 ? '1er' : '$day';
 
+  /// Retourne la date au format 12/07/26.
+  static String date(DateTime dt) {
+    final local = dt.toClub();
+    return [local.day, local.month, local.year % 100]
+        .map((n) => n.toString().padLeft(2, '0'))
+        .join('/');
+  }
+
   /// Retourne l'heure au format 21h00.
   static String time(DateTime dt) {
     final local = dt.toClub();

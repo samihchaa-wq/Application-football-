@@ -1,16 +1,14 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
-import 'package:petit_filet/features/matches/presentation/match_encounter_route.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/kit_jersey.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/ligne_de_rencontres.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
 import 'package:petit_filet/features/weather/presentation/match_weather_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 
 /// Onglet « Info » d'une fiche de match : rendez-vous, maillot, météo et les
@@ -135,7 +133,7 @@ extension on MatchInfoTab {
                           style: NuitTexte.texte.enGris,
                         ),
                       )
-                    : _RencontresNuit(rencontres),
+                    : LigneDeRencontres(rencontres),
               ),
           ];
           return Column(
@@ -159,104 +157,6 @@ extension on MatchInfoTab {
           child: child,
         ),
       );
-}
-
-/// Trois rencontres par ligne ; deux, puis une, quand le texte est agrandi.
-class _RencontresNuit extends StatelessWidget {
-  const _RencontresNuit(this.rencontres);
-
-  final List<MatchEncounter> rencontres;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(10),
-        child: LayoutBuilder(
-          builder: (context, c) {
-            final echelle = MediaQuery.textScalerOf(context).scale(1);
-            // Le mot le plus long d'une date : « septembre 2026 ».
-            final parLigne =
-                ((c.maxWidth + 8) / (92 * echelle + 8)).floor().clamp(1, 3);
-            return Column(
-              spacing: 8,
-              children: [
-                for (var i = 0; i < rencontres.length; i += parLigne)
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 8,
-                      children: [
-                        for (var j = i; j < i + parLigne; j++)
-                          Expanded(
-                            child: j < rencontres.length
-                                ? _RencontreNuit(rencontres[j])
-                                : const SizedBox.shrink(),
-                          ),
-                      ],
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-      );
-}
-
-class _RencontreNuit extends StatelessWidget {
-  const _RencontreNuit(this.rencontre);
-
-  final MatchEncounter rencontre;
-
-  @override
-  Widget build(BuildContext context) {
-    final ecart = rencontre.ownScore - rencontre.opponentScore;
-    final (couleur, mot) = ecart > 0
-        ? (NuitCouleurs.gagne, 'Victoire')
-        : ecart == 0
-            ? (NuitCouleurs.nul, 'Nul')
-            : (NuitCouleurs.perdu, 'Défaite');
-    final route = matchEncounterRoute(
-      encounterId: rencontre.id,
-      isHistorical: rencontre.isHistorical,
-    );
-    final date = rencontre.date;
-    return Semantics(
-      container: true,
-      button: route != null,
-      hint: route == null ? null : 'Ouvrir ce match',
-      child: Material(
-        color: NuitCouleurs.sol,
-        borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
-        child: NuitAppui(
-          echelle: .95,
-          onTap: route == null ? null : () => context.push(route),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 9),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (date != null)
-                  Text(
-                    nuitJourEnMots(date.toClub(), annee: true),
-                    textAlign: TextAlign.center,
-                    style: NuitTexte.petit.copyWith(height: 18 / 15),
-                  ),
-                Text(
-                  rencontre.scoreLabel.replaceAll('–', ' – '),
-                  style: NuitTexte.grand.enFort
-                      .copyWith(color: couleur, height: 29 / 24),
-                ),
-                Text(
-                  mot,
-                  style:
-                      NuitTexte.petit.copyWith(color: couleur, height: 18 / 15),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// Nombre de dernières rencontres affichées sur une ligne.
