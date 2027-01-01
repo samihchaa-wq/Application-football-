@@ -119,6 +119,7 @@ select ok(
   and not has_function_privilege('anon', 'public.set_my_avatar(integer,integer,integer,integer,integer,integer,integer)', 'execute')
   and not has_function_privilege('anon', 'public.set_my_avatar(integer,integer,integer,integer,integer,integer,integer,integer[])', 'execute')
   and not has_function_privilege('anon', 'public.set_my_avatar(integer[])', 'execute')
+  and not has_function_privilege('anon', 'public.get_member_avatar(uuid)', 'execute')
   and not has_function_privilege('anon', 'public.get_match_avatars(uuid)', 'execute'),
   'rien n''est ouvert sans être connecté'
 );
@@ -209,11 +210,36 @@ select is(
 );
 reset role;
 
+-- Sur la fiche joueur : celui d'un membre de son club, et de personne d'autre.
+select pg_temp.deviens('7b000000-0000-0000-0000-000000000001');
+set local role authenticated;
+select is(
+  public.get_member_avatar('7b000000-0000-0000-0000-000000000002') -> 'look',
+  (select to_jsonb(look) from test_look),
+  'un membre du club le voit sur sa fiche'
+);
+select is(
+  public.get_member_avatar('7b000000-0000-0000-0000-000000000003'), null,
+  'rien pour un membre qui n''a pas choisi'
+);
+reset role;
+select pg_temp.deviens('7b000000-0000-0000-0000-000000000003');
+set local role authenticated;
+select throws_ok(
+  $$ select public.get_member_avatar('7b000000-0000-0000-0000-000000000002') $$, '42501', null,
+  'un compte archivé ne le voit pas'
+);
+reset role;
+
 select pg_temp.deviens('7b000000-0000-0000-0000-000000000004');
 set local role authenticated;
 select is(
   public.get_match_avatars((select id from test_match)), '[]'::jsonb,
   'un autre club ne voit rien'
+);
+select is(
+  public.get_member_avatar('7b000000-0000-0000-0000-000000000002'), null,
+  'ni sur une fiche joueur'
 );
 select lives_ok($$ select public.set_my_avatar(1, 1, 1, 1) $$, 'il a aussi le sien');
 reset role;

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/features/avatar/data/avatar_repository.dart';
+import 'package:petit_filet/features/avatar/domain/avatar.dart';
+import 'package:petit_filet/features/avatar/presentation/visage_avatar.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/data/featured_badges_repository.dart';
 import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
@@ -65,6 +68,7 @@ void main() {
     PlayerCardDetails? fiche,
     Armoire? armoire,
     List<BadgeDef> catalogue = const [],
+    Avatar? avatar,
   }) async {
     await tester.binding.setSurfaceSize(const Size(1000, 2600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -110,6 +114,9 @@ void main() {
           ),
           playerSeasonStatsProvider(_cle).overrideWith((ref) async => const []),
           playerCardBadgesProvider('p1').overrideWith((ref) async => const []),
+          avatarDuJoueurProvider.overrideWith(
+            (ref, id) async => avatar ?? (throw StateError('pas lu')),
+          ),
           statisticsBadgeEmblemsProvider.overrideWith((ref) async => const {}),
           if (armoire != null)
             myArmoireProvider.overrideWith((ref) async => armoire),
@@ -123,6 +130,21 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('la fiche montre l’avatar du joueur', (tester) async {
+    final sien = Avatar.base.avec(TraitAvatar.coupe, 1);
+    await ouvre(tester, const PlayerCardPage(playerKey: _cle), avatar: sien);
+
+    expect(tester.widget<VisageAvatar>(find.byType(VisageAvatar)).avatar, sien);
+  });
+
+  testWidgets('sans réponse, la fiche reste lisible sans avatar',
+      (tester) async {
+    await ouvre(tester, const PlayerCardPage(playerKey: _cle));
+
+    expect(find.byType(VisageAvatar), findsNothing);
+    expect(find.text('Karim'), findsOneWidget);
+  });
 
   testWidgets('la fiche écrit les rangs et les matchs en mots', (tester) async {
     await ouvre(tester, const PlayerCardPage(playerKey: _cle));

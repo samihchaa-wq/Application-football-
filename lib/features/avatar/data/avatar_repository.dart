@@ -12,6 +12,13 @@ class AvatarRepository {
   Future<Avatar> lisLeMien() async =>
       Avatar.fromJson(await _client.rpc('get_my_avatar'));
 
+  Future<Avatar> dUnMembre(String profileId) async => Avatar.fromJson(
+        await _client.rpc(
+          'get_member_avatar',
+          params: {'p_profile_id': profileId},
+        ),
+      );
+
   Future<void> garde(Avatar a) =>
       _client.rpc('set_my_avatar', params: {'p_look': a.rangs});
 
@@ -52,6 +59,14 @@ final monAvatarProvider = FutureProvider.autoDispose<Avatar>((ref) async {
   final id = ref.watch(authControllerProvider.select((s) => s.profile?.id));
   if (id == null) return Avatar.base;
   return ref.watch(avatarRepositoryProvider).lisLeMien();
+});
+
+/// L'avatar d'un joueur, pour sa fiche. Sans compte ou sans choix : celui de
+/// base, comme dans la brésilienne.
+final avatarDuJoueurProvider =
+    FutureProvider.autoDispose.family<Avatar, String?>((ref, profileId) async {
+  if (profileId == null) return Avatar.base;
+  return ref.watch(avatarRepositoryProvider).dUnMembre(profileId);
 });
 
 final monNiveauProvider = FutureProvider.autoDispose<int>((ref) async {

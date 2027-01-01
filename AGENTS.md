@@ -134,6 +134,10 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
     ciseau). Le niveau ne se voit ni à un bandeau ni aux chaussures (27/12).
 - **Mon avatar** : dans l'onglet Corps, il jongle seul sur la pelouse, à son
   niveau ; les autres onglets gardent le gros plan.
+- **Fiche joueur** (01/01) : le visage de l'avatar entre le nom et le badge ;
+  sans choix, celui de base. Ce visage est toujours **de face**, ici comme dans
+  le Profil, jamais de trois quarts. Dans la brésilienne de l'accueil, un toucher
+  affiche le prénom, deux de suite ouvrent la fiche.
 - **Un seul personnage** (31/12) : `docs/refonte/sources/avatars` fait celui de
   « Mon avatar », de l'accueil et du Profil. Pleine qualité en grand, version
   légère à vingt. Règles et limites : `docs/refonte/nouveaux-avatars.md`.

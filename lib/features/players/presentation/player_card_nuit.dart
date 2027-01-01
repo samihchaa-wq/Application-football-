@@ -126,13 +126,14 @@ class _VideNuit extends StatelessWidget {
       );
 }
 
-/// Sa photo, son nom, et le badge qu'il porte.
+/// Sa photo, son nom, son avatar, et le badge qu'il porte.
 class _TeteNuit extends StatelessWidget {
   const _TeteNuit({
     required this.nom,
     required this.surnom,
     required this.photo,
     required this.gardien,
+    required this.avatar,
     required this.badge,
   });
 
@@ -140,7 +141,12 @@ class _TeteNuit extends StatelessWidget {
   final String? surnom;
   final String? photo;
   final bool gardien;
+  final AsyncValue<Avatar> avatar;
   final StatisticsBadgeEmblemData? badge;
+
+  /// Un petit écran garde d'abord la place du nom.
+  static double _cote(BuildContext context) =>
+      (MediaQuery.sizeOf(context).width * .2).clamp(56.0, 84.0);
 
   @override
   Widget build(BuildContext context) => NuitBulle(
@@ -168,8 +174,27 @@ class _TeteNuit extends StatelessWidget {
                 ],
               ),
             ),
+            // Sa place est gardée pendant qu'il arrive : le nom ne bouge pas.
+            if (avatar.hasValue || avatar.isLoading) ...[
+              const SizedBox(width: 6),
+              SizedBox.square(
+                dimension: _cote(context),
+                child: switch (avatar.valueOrNull) {
+                  final a? => Semantics(
+                      label: 'Son avatar',
+                      image: true,
+                      child: VisageAvatar(
+                        avatar: a,
+                        hauteur: _cote(context),
+                        gardien: gardien,
+                      ),
+                    ),
+                  null => null,
+                },
+              ),
+            ],
             if (badge case final b?) ...[
-              const SizedBox(width: 14),
+              const SizedBox(width: 10),
               // Dessiné en grand puis réduit : son texte reste net.
               SizedBox(
                 width: 58,
