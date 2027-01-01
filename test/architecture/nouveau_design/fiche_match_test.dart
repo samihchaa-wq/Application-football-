@@ -156,10 +156,12 @@ void main() {
         windGusts: 31,
       ),
     );
-    // Rendez-vous, maillot et météo sur la même ligne.
+    // Rendez-vous, maillot et météo sur la même ligne ; texte agrandi, l'un
+    // sous l'autre.
     final ligne = t.getTopLeft(find.text('Rendez-vous')).dy;
-    expect(t.getTopLeft(find.text('Maillot')).dy, ligne);
-    expect(t.getTopLeft(find.text('Météo')).dy, ligne);
+    final place = mesures(t) ? equals(ligne) : greaterThan(ligne);
+    expect(t.getTopLeft(find.text('Maillot')).dy, place);
+    expect(t.getTopLeft(find.text('Météo')).dy, place);
     expect(find.text('8°C'), findsOneWidget);
     expect(find.text('Vent'), findsNothing);
     await photo(t, 'fiche-meteo');
