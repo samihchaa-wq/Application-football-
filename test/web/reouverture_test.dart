@@ -26,7 +26,8 @@ function phone(kept, online = {}) {
       addAll: async (all) => {
         for (const r of all) store.set(href(r), await world.fetch(r));
       },
-      keys: async () => [...store.keys()],
+      keys: async () => [...store.keys()].map((url) => ({ url })),
+      delete: async (r) => store.delete(href(r)),
     };
   };
   const world = {
@@ -34,7 +35,11 @@ function phone(kept, online = {}) {
     fetch: async (r) => {
       const path = href(r).slice(SITE.length);
       network.push(path);
-      return new Response(online[path] || 'du réseau', { status: 200 });
+      // L'hébergeur rend la page d'accueil pour une adresse inconnue.
+      const type = path.includes('perdu') ? 'text/html' : 'text/plain';
+      return new Response(online[path] || 'du réseau', {
+        status: 200, headers: { 'content-type': type },
+      });
     },
     clients: { claim: async () => {} },
     caches: {
@@ -119,6 +124,23 @@ function phone(kept, online = {}) {
     changed: await updated.ask(other + '?v=ccc'),
     asked: updated.network.slice(during.length),
   };
+
+  // Les pièces des avatars, de la version 1 à la version 2.
+  const avatars = phone([
+    ['petit-filet-avatars', 'avatars/tete.aaaaaaaa.bin'],
+    ['petit-filet-avatars', 'avatars/coupe-long.bbbbbbbb.bin'],
+  ]);
+  await avatars.live('activate');
+  result.avatars = {
+    kept: await avatars.ask('avatars/tete.aaaaaaaa.bin'),
+    changed: await avatars.ask('avatars/tete.cccccccc.bin'),
+    changedAgain: await avatars.ask('avatars/tete.cccccccc.bin'),
+    old: await avatars.ask('avatars/tete.aaaaaaaa.bin'),
+    other: await avatars.ask('avatars/coupe-long.bbbbbbbb.bin'),
+    lost: await avatars.ask('avatars/perdu.dddddddd.bin'),
+    lostAgain: await avatars.ask('avatars/perdu.dddddddd.bin'),
+    asked: avatars.network,
+  };
   console.log('RESULT ' + JSON.stringify(result));
 })().catch((error) => { console.error(error); process.exit(1); });
 ''';
@@ -162,6 +184,23 @@ void main() {
     expect(after['same'], 'du téléphone');
     expect(after['changed'], 'du réseau');
     expect(after['asked'], isEmpty);
+  });
+
+  // Deux mégaoctets : ils ne doivent pas repartir à chaque mise à jour.
+  test('une pièce d’avatar reste dans le téléphone tant qu’elle ne change pas',
+      () {
+    final avatars = result['avatars'] as Map;
+    expect(avatars['kept'], 'du téléphone');
+    expect(avatars['other'], 'du téléphone');
+    expect(avatars['changed'], 'du réseau');
+    expect(avatars['changedAgain'], 'du réseau');
+    expect(avatars['asked'], [
+      'avatars/tete.cccccccc.bin',
+      // L'ancienne est partie, et la page d'accueil n'est jamais gardée.
+      'avatars/tete.aaaaaaaa.bin',
+      'avatars/perdu.dddddddd.bin',
+      'avatars/perdu.dddddddd.bin',
+    ]);
   });
 
   test('sans empreinte dans l’adresse, le réseau reste demandé d’abord', () {

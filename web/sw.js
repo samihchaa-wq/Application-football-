@@ -37,6 +37,35 @@ const VERSIONED_BOOT_FILES = WEB_VERSION === 'dev' ? [] : [
   `flutter_bootstrap.js?v=${encodeURIComponent(WEB_VERSION)}`,
 ];
 
+// Morceaux des avatars en 3D (`avatars/<nom>.<empreinte>.bin`) : l'empreinte
+// du contenu est dans le nom, ils ne changent donc jamais à une même adresse.
+// Gardés à part, ils restent dans le téléphone d'une version à l'autre.
+const AVATARS_CACHE = 'petit-filet-avatars';
+const AVATAR_PIECE = /\/avatars\/([^/]+)\.[0-9a-f]{8}\.bin$/;
+
+async function avatarPiece(request) {
+  const cache = await caches.open(AVATARS_CACHE);
+  const kept = await cache.match(request);
+  if (kept) return kept;
+  const response = await fetch(request);
+  // Une adresse qui n'existe plus rend la page d'accueil : à ne pas garder.
+  const page = (response?.headers.get('content-type') || '').includes('html');
+  if (response && response.ok && !page) {
+    await cache.put(request, response.clone());
+    // Le même morceau, d'avant sa dernière modification, ne sert plus.
+    const address = new URL(request.url);
+    const name = AVATAR_PIECE.exec(address.pathname)[1];
+    for (const old of await cache.keys()) {
+      const url = new URL(old.url);
+      if (url.pathname !== address.pathname &&
+          AVATAR_PIECE.exec(url.pathname)?.[1] === name) {
+        await cache.delete(old);
+      }
+    }
+  }
+  return response;
+}
+
 // Fichiers que la page a réellement chargés pour démarrer (moteur graphique,
 // polices, manifestes d'assets, morceaux de programme…). La page en envoie
 // la liste après son premier affichage (web/app_shell.js) : ils sont gardés
@@ -55,7 +84,10 @@ function keepableBootUrl(raw) {
   if (url.origin !== self.location.origin) return null;
   if (!url.href.startsWith(self.registration.scope)) return null;
   const path = url.pathname;
-  if (path.endsWith('/sw.js') || NEVER_KEEP.test(path)) return null;
+  if (path.endsWith('/sw.js') || NEVER_KEEP.test(path) ||
+      AVATAR_PIECE.test(path)) {
+    return null;
+  }
   // Vérifications de version : adresses à usage unique.
   if (url.searchParams.has('version-check') ||
       url.searchParams.has('notification-check')) {
@@ -147,6 +179,7 @@ self.addEventListener('activate', (event) => {
         names
           .filter((name) =>
             name !== CACHE_NAME &&
+            name !== AVATARS_CACHE &&
             name !== RECEIPTS_CACHE)
           .map((name) => caches.delete(name)),
       );
@@ -228,6 +261,11 @@ self.addEventListener('fetch', (event) => {
     request.destination === 'video' ||
     request.destination === 'audio'
   ) {
+    return;
+  }
+
+  if (AVATAR_PIECE.test(url.pathname)) {
+    event.respondWith(avatarPiece(request));
     return;
   }
 

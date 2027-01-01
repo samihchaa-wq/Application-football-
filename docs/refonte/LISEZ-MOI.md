@@ -39,7 +39,7 @@ node docs/refonte/outils/photos.js composants
 
 Regarde ensuite, vraiment, en image :
 
-- les cinq maquettes de référence, `valides/1-accueil.html` à `5-composition.html`. Ouvre-les dans un navigateur en 393 × 852 et photographie-les. C'est le niveau attendu ;
+- les cinq maquettes de référence, `valides/1-accueil.html` à `5-composition.html`. Ouvre-les dans un navigateur en 393 × 852 et photographie-les. C'est le niveau attendu. Dans la première, les joueurs sont encore les anciens : les nouveaux sont dans l'appli (`nouveaux-avatars.md`) ;
 - le catalogue des morceaux communs, `ecrans/composants` : boutons, choix, bulles, listes, champs, messages, questions, feuilles. **Son code est aussi ton modèle pour écrire un écran** ;
 - l'en-tête de `socle/appli.css` : le sens de chaque couleur et de chaque taille.
 

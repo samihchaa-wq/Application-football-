@@ -49,6 +49,9 @@ flutter:
     - assets/images/couronne.webp
     - assets/images/petit_filet_logo.webp
     - assets/composition/
+    # Les choix de « Mon avatar », faits par
+    # docs/refonte/sources/avatars/images.cjs.
+    - assets/images/avatar/
     - assets/audio/wrapped.mp3
     - assets/audio/as_grinta.mp3
     # Police des factures PDF : les polices intégrées au PDF n'ont ni « € »

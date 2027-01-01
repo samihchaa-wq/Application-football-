@@ -197,7 +197,10 @@ Le contrat détaillé est dans `docs/NOTIFICATIONS_V2.md`.
     2026) ne donnent ni badge ni geste ; ils servent encore à la moyenne de
     visites par club et à « Télécharger mes données ».
   - Le nombre de jours ne se règle pas : les gestes de l’avatar suivent les
-    mêmes paliers.
+    mêmes paliers. Au départ, il fait un jongle du pied ; à 10 jours, jusqu’à
+    deux ; à 20, jusqu’à trois, avec la cuisse et la tête ; à 50, jusqu’à
+    quatre, avec talonnade, tour du monde et aile de pigeon ; à 100, jusqu’à
+    cinq, avec tous les gestes. Le ballon ne tombe jamais.
   - Le nombre exact de jours n’est montré qu’à la personne elle-même. Les autres,
     responsables compris, ne voient que le badge et son palier.
 - Photos de profil, de joueur et d’invité.

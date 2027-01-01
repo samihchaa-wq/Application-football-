@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/sports_management/data/guest_players_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_waitlist_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/guest_player_models.dart';
@@ -8,6 +9,18 @@ import 'package:petit_filet/features/sports_management/domain/sport_waitlist_mod
 import 'package:petit_filet/features/sports_management/presentation/admin_guests_page.dart';
 
 void main() {
+  // L'année ne s'affiche que si ce n'est pas celle en cours : on se place en
+  // décembre 2026, quel que soit le jour où l'essai tourne.
+  setUp(() {
+    final la = DateTime.now();
+    ServerClock.calibrate(
+      serverNow: DateTime.utc(2026, 12, 20, 10),
+      sentAt: la,
+      receivedAt: la,
+    );
+  });
+  tearDown(ServerClock.reset);
+
   testWidgets('ouvre le catalogue et ajoute un invité au match', (
     tester,
   ) async {

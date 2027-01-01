@@ -1,0 +1,130 @@
+{
+ "tete": [
+  "tete.2c55d6a5.bin",
+  558493
+ ],
+ "corps": [
+  "corps.be18c11b.bin",
+  248705
+ ],
+ "coupe-afro": [
+  "coupe-afro.206efdde.bin",
+  213153
+ ],
+ "coupe-afroCourt": [
+  "coupe-afroCourt.af980d4f.bin",
+  125974
+ ],
+ "coupe-arriere": [
+  "coupe-arriere.7378521a.bin",
+  28970
+ ],
+ "coupe-boucles": [
+  "coupe-boucles.664027b1.bin",
+  133014
+ ],
+ "coupe-bouclesCourt": [
+  "coupe-bouclesCourt.77fde6b1.bin",
+  88635
+ ],
+ "coupe-brosse": [
+  "coupe-brosse.9882eefd.bin",
+  27898
+ ],
+ "coupe-carre": [
+  "coupe-carre.66b0d98b.bin",
+  44385
+ ],
+ "coupe-chignon": [
+  "coupe-chignon.7c0b1a76.bin",
+  37344
+ ],
+ "coupe-court": [
+  "coupe-court.7f14e511.bin",
+  26297
+ ],
+ "coupe-crete": [
+  "coupe-crete.265b72e2.bin",
+  9684
+ ],
+ "coupe-crop": [
+  "coupe-crop.51eaf201.bin",
+  27294
+ ],
+ "coupe-locks": [
+  "coupe-locks.3ca6957f.bin",
+  23891
+ ],
+ "coupe-long": [
+  "coupe-long.ff73aa36.bin",
+  47911
+ ],
+ "coupe-miLong": [
+  "coupe-miLong.be84809e.bin",
+  45115
+ ],
+ "coupe-mulet": [
+  "coupe-mulet.e45ab10d.bin",
+  36207
+ ],
+ "coupe-ondule": [
+  "coupe-ondule.e9eced5b.bin",
+  28537
+ ],
+ "coupe-queue": [
+  "coupe-queue.0bf0a058.bin",
+  40794
+ ],
+ "coupe-quiff": [
+  "coupe-quiff.73881cde.bin",
+  28666
+ ],
+ "coupe-raie": [
+  "coupe-raie.82fc1699.bin",
+  27628
+ ],
+ "coupe-rase": [
+  "coupe-rase.345f58e5.bin",
+  183
+ ],
+ "coupe-tresCourt": [
+  "coupe-tresCourt.cd5398c0.bin",
+  182
+ ],
+ "coupe-tresses": [
+  "coupe-tresses.f2614b98.bin",
+  56513
+ ],
+ "coupe-twists": [
+  "coupe-twists.fc18628d.bin",
+  96621
+ ],
+ "coupe-undercut": [
+  "coupe-undercut.903ad14b.bin",
+  19821
+ ],
+ "coupe-waves": [
+  "coupe-waves.8441cc8d.bin",
+  198
+ ],
+ "gestes-1": [
+  "gestes-1.42a9dfd2.bin",
+  19979
+ ],
+ "gestes-2": [
+  "gestes-2.9c15efa2.bin",
+  10895
+ ],
+ "gestes-3": [
+  "gestes-3.46a07e35.bin",
+  22073
+ ],
+ "gestes-4": [
+  "gestes-4.63ad732c.bin",
+  77838
+ ],
+ "gestes-5": [
+  "gestes-5.031c27ac.bin",
+  82063
+ ]
+}

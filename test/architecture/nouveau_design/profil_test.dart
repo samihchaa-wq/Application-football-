@@ -213,8 +213,8 @@ void main() {
   photographie('avatar', (t) async {
     telephone(t);
     await t.pumpWidget(appli(
-      const MonAvatarPage(
-        depart: Avatar(peau: 2, coupe: 2, cheveux: 0, barbe: 4),
+      MonAvatarPage(
+        depart: Avatar.base.avec(TraitAvatar.barbe, 6),
         gardien: false,
       ),
       onglet: 0,
@@ -222,10 +222,10 @@ void main() {
     await attends(t);
     await photo(t, 'avatar');
     for (final (onglet, nom) in [
-      ('Peau', 'avatar-peau'),
-      ('Coupe', 'avatar-coupe'),
-      ('Couleur', 'avatar-couleur'),
+      ('Visage', 'avatar-visage'),
+      ('Cheveux', 'avatar-cheveux'),
       ('Barbe', 'avatar-barbe'),
+      ('Lunettes', 'avatar-lunettes'),
     ]) {
       await t.tap(find.text(onglet));
       await attends(t);

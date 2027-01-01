@@ -3,10 +3,11 @@ set local search_path = public, extensions, pg_catalog;
 select no_plan();
 
 -- Récap de l'année d'un club arrivé en cours d'année : ses matchs passés
--- suffisent à l'ouvrir, et il suit tout ce qui change ensuite.
+-- suffisent à l'ouvrir, et il suit tout ce qui change ensuite. Tout se passe en
+-- décembre 2026, quel que soit le jour où l'essai tourne : ouvert en janvier ou
+-- février, le récap raconterait l'année d'avant.
 create temporary table recap_club as
-select (public.create_club('Club du récap', 'REC')).id as id,
-  extract(year from now() at time zone 'Europe/Paris')::integer as annee;
+select (public.create_club('Club du récap', 'REC')).id as id, 2026 as annee;
 grant select on recap_club to authenticated;
 select set_config('app.club_id', (select id::text from recap_club), true);
 
@@ -66,8 +67,8 @@ end;
 $function$;
 
 -- 1. Récap ouvert sans aucun match : rien à montrer, aucune erreur.
-insert into private.club_rules(club_id, key, value)
-select id, 'year_wrapped_open_now', 1 from recap_club;
+insert into private.club_rules(club_id, key, value, updated_at)
+select id, 'year_wrapped_open_now', 1, '2026-12-19 20:00+01' from recap_club;
 select pg_temp.tache();
 select pg_temp.moi(2);
 set local role authenticated;

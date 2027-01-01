@@ -120,23 +120,25 @@ select set_config('app.club_id',(select id::text from interseason_clubs where la
 create temporary table signal_before as
 select revision from public.shared_data_change_signals
 where club_id=(select id from interseason_clubs where label='a') and key='global';
--- Le récap est annuel : le match du club A doit tomber dans l'année en cours.
+-- Le récap est annuel : le match du club A et l'ouverture tombent en décembre
+-- 2026, quel que soit le jour où l'essai tourne.
 set local session_replication_role = replica;
 update public.matches
-set match_date = (now() - interval '2 days')::date,
-    kickoff_at = now() - interval '2 days',
-    result_validated_at = now() - interval '2 days',
-    updated_at = now() - interval '2 days'
+set match_date = '2026-12-10',
+    kickoff_at = '2026-12-10 20:00+01',
+    result_validated_at = '2026-12-10 22:00+01',
+    updated_at = '2026-12-10 22:00+01'
 where id = 'fa040000-0000-0000-0000-00000000000a';
 set local session_replication_role = origin;
 insert into public.year_wrapped(club_id,year,profile_id,
   roster_size,matches_played,wins,draws,losses,goals,motm,clean_matches,versatility)
-select id,extract(year from now() at time zone 'Europe/Paris')::integer,
+select id,2026,
   'fa010000-0000-0000-0000-00000000000a',1,1,1,0,0,2,0,0,1
 from interseason_clubs where label='a';
 -- Le récap ne s'ouvre plus tout seul : l'admin du club A l'ouvre.
-insert into private.club_rules(club_id,key,value)
-select id,'year_wrapped_open_now',1 from interseason_clubs where label='a';
+insert into private.club_rules(club_id,key,value,updated_at)
+select id,'year_wrapped_open_now',1,'2026-12-19 20:00+01'
+from interseason_clubs where label='a';
 select ok((select revision from public.shared_data_change_signals
   where club_id=(select id from interseason_clubs where label='a') and key='global')
   > (select revision from signal_before),'le calcul du bilan réveille les clients');

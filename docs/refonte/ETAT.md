@@ -6,33 +6,24 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 
 Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socle/`, `outils/`, `valides/` et `sources/` compris. Pas une ligne de l'appli ne change avant un accord, puis un plan. Une étape à la fois, puis son oui.
 
-**Les sources de l'accueil et des écrans 2 à 5 sont dans `sources/`.** `python3 docs/refonte/sources/construire.py <dossier> <page.html>` refait chaque page de `valides/` à l'identique (vérifié).
+**Les sources des écrans 2 à 5 sont dans `sources/`.** `python3 docs/refonte/sources/construire.py <dossier> <page.html>` refait ces quatre pages de `valides/` à l'identique (vérifié). L'accueil se modifie dans l'appli (`web/pelouse`, `sources/avatars`) : les sources de sa maquette sont parties le 31 décembre avec l'ancien personnage, et `valides/1-accueil.html` montre encore les anciens joueurs.
 
-**1. Validés le 24 décembre 2026 : les niveaux de jonglage** (`ecrans/jonglage`, sources dans `src/`), revus après une première validation. Sa règle, mot pour mot. **Seul**, il jongle en continu :
+**1. Les niveaux de jonglage.** Sa règle du 31 décembre 2026, mot pour mot. Elle remplace celle du 24, seul comme à plusieurs :
 
-> Niveau 1 : jongle que du pied, mais le fait tomber des fois ; niveau 2 : le fait jamais tomber mais jongle que des pieds ; Niveau 3 : ne le fait jamais tomber et jongle de la tete et de la cuisse aussi ; Niveau 4 : ne la fait jamais tomber et jongle aussi avec le talon et l'épaule ; Niveau 5 : ne la fait jamais tomber et jongle aussi en controle de la nuque et tour du monde
+> Il faut découper les gestes en trois : Réception, geste, renvoi. Le niveau 1 : jongles du pied, la fait tomber de temps en temps. Le niveau 2 : peut faire jusqu'à 2 jongles et ne la fait pas tomber. Le niveau 3 : peut faire jusqu'à 3 jongles et peut faire tête, cuisse. Le niveau 4 : peut faire jusqu'à 4 jongles et peut faire talonnade, tour du monde, aile de pigeon etc... Le niveau 5 : peut faire jusqu'à 5 jongles et peut tout faire
 
-**À plusieurs** :
+Puis, le soir : « On enlève le truc du ballon qui tombe par terre c'est pénible pour rien ». Le ballon ne tombe donc plus, même au niveau 1.
 
-> au départ : renvoie le ballon en une touche ; 25 j : peut faire deux touches ; 50 j : peut faire 3 touches et le renvoyer de la tête, cuisse ; 75 j : peut faire 4 touches et renvoyer tête, cuisse, talon, épaule ; 100 j : peut faire 5 touches, faire un tour du monde, poser sur la nuque, talon, ce que tu veux
-
-- **Paliers décidés ensuite : 10, 20, 50 et 100 jours**, à la place de 25, 50, 75 et 100 (les deux règles ci-dessus gardent leurs gestes, dans l'ordre).
-- Les jours sont ceux où le joueur a ouvert l'appli, un par jour au plus ; le niveau ne redescend jamais. But : récompenser ceux qui sont fidèles.
-- Demandé : « une maquette où je peux choisir le niveau d'un joueur et s'il est seul ou à plusieurs (2, ça suffit) ». Rien de plus.
-- Fait : tous les gestes, les cinq niveaux, seul et à deux, la page avec ses boutons, la ligne qui dit la touche en cours, la vue « De près ».
-- Demandé ensuite : « fluide, naturel, cohérent », quand ils reçoivent, touchent, contrôlent et passent. Fait : ils pivotent avec de l'élan et jamais plus qu'il ne faut, s'ouvrent vers celui à qui ils renvoient, la tête et les bras ne sautent plus d'une position à l'autre, le ballon vole droit, le tour du monde a son poids, le brassard ne clignote plus. **À reprendre dans l'accueil et Profil** (`j.ver`, `oriente`, `relache`).
-- Vérifié : la règle (`compte.js 90`), les à-coups (`fluide.js`), les contacts image par image (`contact.js`, `film.js`), 100 changements de niveau pendant le jeu, « Réduire les animations », 3D refusée, téléphone quatre fois plus lent, 393 et 360 de large, ordinateur. Pas vérifié : moteur de Safari et vrai iPhone.
-- Demandé ensuite, **validé** : « un petit cercle vert autour de celui de chacun des utilisateurs ». Compris ainsi : chacun voit le cercle autour de son avatar à lui, et de lui seul (`toi` dans `creer`). Cercle plein, du vert de « Présent », bordé de sombre ; les places libres restent en pointillé blanc. Avant sa réponse, ou absent, pas de cercle puisque son avatar n'est pas là. `foule.js` le montre à 16 et 30 joueurs. À mettre aussi dans l'accueil.
-- Corrigé : après avoir ramassé le ballon, il revient à sa place en 2 secondes (`place.js`) ; avant, il restait décalé, même quand un second joueur arrivait.
-- Le panneau du bas est à 99,6 % d'opacité exprès : tout à fait opaque, le haut du terrain n'était plus dessiné.
-- Adresses utiles : `#seul-50`, `#deux-100-10`, `#seul-100-pres`.
-- Rythme réel : un joueur régulier (6 jours par mois) atteint 10 jours en moins de 2 mois, 20 en 3 mois et demi environ, 50 en 8 mois, 100 en 17 mois.
-- Ne pas mettre de vrai nom de joueur dans l'appli. Les ratés dans le cercle ont été refusés.
+- Les jongles comptent toutes les touches, réception et renvoi compris. Un même geste peut servir dans les trois.
+- **Paliers : 10, 20, 50 et 100 jours.** Les jours sont ceux où le joueur a ouvert l'appli, un par jour au plus ; le niveau ne redescend jamais. But : récompenser ceux qui sont fidèles. Un joueur régulier (6 jours par mois) atteint 10 jours en moins de 2 mois, 20 en 3 mois et demi environ, 50 en 8 mois, 100 en 17 mois.
+- « Un petit cercle vert autour de celui de chacun des utilisateurs » : chacun voit le cercle autour de son avatar à lui, et de lui seul. Cercle plein, du vert de « Présent », bordé de sombre ; les places libres restent en pointillé blanc. Avant sa réponse, ou absent, pas de cercle puisque son avatar n'est pas là.
+- Ne pas mettre de vrai nom de joueur dans l'appli.
+- Personnage, gestes, mesures et limites : [nouveaux avatars](nouveaux-avatars.md).
 
 **2. En cours.** Une étape à la fois :
 
 - **Badge « 10, 20, 50, 100 jours » : validé le 24 décembre 2026**, dans l'armoire (`ecrans/joueur-badges`). C'est le moule de l'appli photographié tel quel (`photos/badge_jours_test.dart.txt`), image 🤹 (pas 📅 : elle affiche une date en anglais), couleurs des badges de carrière. Noms : Apprenti jongleur, Jongleur, Technicien, Magicien du ballon.
-- **Accueil avec les avatars : validé le 24 décembre 2026.** Il est dans `sources/1-accueil` et `valides/1-accueil.html` (`node sources/1-accueil/essais/essai.js <dossier>` pour tout revérifier). Chaque joueur est un avatar et joue selon ses jours ; le tien entre avec son cercle vert quand tu réponds Présent, attend au bord s'il n'y a plus de place, et c'est lui qui part si tu réponds Absent. Toucher un avatar montre son prénom, toucher la pelouse ailleurs ouvre toujours le match.
+- **Accueil avec les avatars : validé le 24 décembre 2026** (`valides/1-accueil.html`), personnages refaits le 31. Chaque joueur est un avatar et joue selon ses jours ; le tien entre avec son cercle vert quand tu réponds Présent, attend au bord s'il n'y a plus de place, et c'est lui qui part si tu réponds Absent. Toucher un avatar montre son prénom, toucher la pelouse ailleurs ouvre toujours le match.
 - **Le gardien porte le maillot de gardien** (demandé). L'appli sait déjà qui est gardien : la case « Gardien » du joueur ; dans une composition, c'est le poste occupé qui compte. Sur l'accueil et dans Profil : la case.
 - **Profil : validé le 24 décembre 2026** (`ecrans/profil`). Ses règles :
   - L'avatar ne sert qu'à l'accueil. Il ne remplace jamais la photo, ni dans la composition ni ailleurs. Donc plus rien à changer pour lui dans les autres maquettes.
@@ -106,7 +97,7 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
 - Dans les maquettes : visages dessinés, avec `ecrans/pronos-vote/a-visages.js` (`PHOTO(nom, initiales)`). Jamais de vraie photo dans le dépôt, il est public.
 - Fait par le second Claude : vote, fiche joueur, classements, indisponibilités, Paramètres, et des copies de la fiche match, du live et du compte rendu validés (`ecrans/photos-joueurs/faire.py`, `valides/` n'est pas modifié).
 - La Composition (5) montre les photos elle aussi.
-- Avatar (`ecrans/profil`) : c'est le personnage 3D de l'accueil, avec sa peau, sa coupe, sa couleur de cheveux et sa barbe au choix. Il ne sert qu'à l'accueil et ne remplace jamais la photo. Pas personnalisé : celui de base.
+- Avatar (`ecrans/profil`) : c'est le personnage 3D de l'accueil ; visage, cheveux, barbe, lunettes et corps se choisissent. Il ne sert qu'à l'accueil et ne remplace jamais la photo. Pas personnalisé : celui de base.
 - Paramètres écrit encore « Utilisateur », Profil écrit « Joueur » : à accorder.
 
 ## Composition (5) : ce que la personne a décidé (24 décembre 2026)
@@ -118,8 +109,7 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
 
 ## Avant la page vitrine : ce qui reste à voir avec la personne
 
-- Niveaux de jonglage : règle donnée, maquette à finir (« Relais », en haut).
-- Le jongleur de chacun sur l'accueil (son avatar) : fait et validé.
+- Niveaux de jonglage et avatar de chacun sur l'accueil : faits (« Relais », en haut).
 - Le terrain aéré de la composition pour le Live et le compte rendu, déjà validés avec des ronds plus grands. Les joueurs de côté y sont aussi à écarter de la ligne de touche (point 51).
 
 ## Écrans 6 à 33 : tous validés (second Claude, 24 décembre 2026)

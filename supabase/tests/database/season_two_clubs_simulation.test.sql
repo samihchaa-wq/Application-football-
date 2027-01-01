@@ -582,7 +582,13 @@ begin
         json_build_object('sub', v_club.admin_id, 'role', 'authenticated', 'aud', 'authenticated')::text,
         true
       );
-      perform private.build_year_wrapped(extract(year from now())::int);
+      -- Les dix matchs couvrent dix semaines : ils peuvent être à cheval sur
+      -- deux années.
+      perform private.build_year_wrapped(played.year)
+      from (select distinct
+              extract(year from match.kickoff_at at time zone 'Europe/Paris')::int as year
+            from public.matches match
+            where match.season_id = v_club.season_id) played;
     exception when others then
       get stacked diagnostics v_state = returned_sqlstate, v_message = message_text;
       perform pg_temp.sim_note(v_club.label, null, 'calcul du bilan', v_state, v_message);

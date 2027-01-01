@@ -1,6 +1,6 @@
 # Relais entre assistants : Petit Filet
 
-État au 28 décembre 2026. Ce qui fait foi : la branche `main`, les demandes de fusion ouvertes et la base en ligne. Tout l'historique d'avant est dans l'[ancien relais](archives/HANDOFF_20261228.md), les pièges techniques dans [règles techniques](regles-techniques.md), les décisions de Samih dans `AGENTS.md`.
+État au 31 décembre 2026. Ce qui fait foi : la branche `main`, les demandes de fusion ouvertes et la base en ligne. Tout l'historique d'avant est dans l'[ancien relais](archives/HANDOFF_20261228.md), les pièges techniques dans [règles techniques](regles-techniques.md), les décisions de Samih dans `AGENTS.md`.
 
 ## Où on en est
 
@@ -14,6 +14,21 @@
 - **Fait** : trois choix pour l'administrateur (une seule photo, une par maillot, maillot dessiné) et nouvelle couronne, qui sert de patron au cadrage. Règles : [règles de fonctionnement](regles-metier.md).
 - **Migration `20261229100000`** : pas appliquée en ligne. À la mise en ligne, tous les clubs passent sur « Une seule photo » : le maillot dessiné disparaît jusqu'à ce que l'administrateur le choisisse.
 - **Attend Samih** : son avis sur les images, puis « fusionne ».
+
+## Nouveaux avatars (31 décembre et 1er janvier, PR #682, branche `claude/eager-volta-0k2jlx`)
+
+**Demande de Samih** : garder les mêmes fonctions, mais refaire corps, têtes, mouvements et ballon, avec beaucoup plus de choix. Conception, règles et mesures : [nouveaux avatars](refonte/nouveaux-avatars.md). Refaire ou modifier : [le personnage, ses sources](refonte/sources/avatars/LISEZ-MOI.md).
+
+- **Fait** : « Mon avatar », l'accueil et le Profil ont le même nouveau personnage. L'ancien, ses gestes, ses maquettes et ses essais ont quitté le dépôt (« Il faudra aussi jeter ce qui ne sert plus »).
+- **Montré à Samih** : l'image avant / après, et une [page où l'accueil bouge](https://claude.ai/artifact/6suvgwToYVsqXc3fvWADWK) avec le nombre d'images par seconde. L'ancienne [page d'essai](https://claude.ai/artifact/FuhYvVDhnE5bCFkBEWKeb6) garde les matières premières et l'atelier.
+- **Attend Samih** : son « oui ». Pas de fusion avant.
+- **À la fusion** : la migration `20261231180000` s'applique toute seule, avant la mise en ligne du site. Les avatars déjà faits passent au choix le plus proche, sans rien réécrire. Les téléphones restés sur l'ancienne version continuent de marcher.
+- **Mise en ligne répétée** le 1er janvier sur une copie locale complète : ancienne appli, migration, ancienne appli, nouvelle appli. Rien de perdu, enregistrement compris.
+- **Pas vérifié** : un vrai téléphone sur l'accueil, la base en ligne.
+- **Plus tard** : retirer de la base les anciennes colonnes et les trois anciennes fonctions des avatars, quand plus aucun téléphone n'a la version d'avant. Nouvelle migration, avec accord.
+- **À proposer** : les maquettes des écrans (`docs/refonte`, 40 Mo) ont fini de servir de modèle ; deux d'entre elles, l'accueil et le Profil, montrent encore l'ancien personnage.
+- **Ses mots, à garder** : « ultra réalistes », « naturel et cohérent, pas découpé mais fluide » ; seulement ce qui se fait vraiment dans une brésilienne ; « de face le visage est juste incroyable », ne plus y toucher. Refusés : cheveux en « boudins » ou en « casques playmobil », poils « en pack », barbes « que personne n'a ».
+- **Vrais gestes, si besoin un jour** : le [pack gratuit d'Anderson Rohr](https://andersonrohr.gumroad.com/l/mocap_pack5) contient 21 mouvements de foot relevés sur un joueur. Redistribution interdite : jamais ses fichiers bruts dans ce dépôt public. Il demande un e-mail, donc c'est Samih qui le télécharge.
 
 ## Essai « touche à tout » du 28 décembre (PR #667)
 

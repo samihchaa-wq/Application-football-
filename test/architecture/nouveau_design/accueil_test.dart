@@ -1,5 +1,5 @@
 import 'package:petit_filet/core/utils/club_time.dart';
-// L'accueil, comparé à docs/refonte/sources/1-accueil.
+// L'accueil, comparé à docs/refonte/valides/1-accueil.html.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +14,7 @@ import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'accueil_outils.dart';
+import 'effectif_outils.dart';
 import 'photo_outils.dart';
 
 const _heure = Duration(hours: 1);
@@ -62,6 +63,31 @@ void main() {
     await attends(t);
     final trace = t.widget<Pelouse>(find.byType(Pelouse)).etat.trace!;
     expect(trace, inInclusiveRange(.6, .75));
+  });
+
+  testWidgets('Ton joueur est reconnu avant que ta réponse soit relue',
+      (t) async {
+    // Présent touché, le serveur rend la liste d'abord, ta réponse ensuite.
+    telephone(t, 845);
+    await t.pumpWidget(
+      appli(
+        const HomePage(),
+        onglet: 0,
+        reglages: reglagesAccueil(
+          ListeDesMatchs([unMatch('s', _heure * 24 * 3, 'US Carvannes')]),
+          effectif: UnEffectif(convoques: ['Adam', 'moi', 'Basile']),
+        ),
+      ),
+    );
+    await attends(t);
+    final joueurs = t.widget<Pelouse>(find.byType(Pelouse)).etat.joueurs;
+    expect(joueurs, hasLength(3));
+    expect([
+      for (final j in joueurs)
+        if (j.moi) j.id
+    ], [
+      'moi'
+    ]);
   });
 
   photographie('Le bouton Live bat pendant le match, pas avant ni après',

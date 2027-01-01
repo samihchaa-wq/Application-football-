@@ -2,43 +2,12 @@
 // L'appli demande donc à la pelouse où est chaque mot, puis la fige sur une
 // seule image, sans cette date. On joue les vrais scripts, sur un canevas qui
 // note ce qui est écrit.
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const lire=f=>fs.readFileSync(path.join(__dirname,'../..',f),'utf8');
-const CAPITALE=.6719; // la hauteur d'un chiffre de Sofia Sans, pour une lettre de 1
-
-// Un canevas : ce qu'il écrit, où il colle une image, et la dernière échelle.
-const canevas=()=>{
- const n={style:{},ecrit:[],colle:[],t:[1,0,0,1,0,0],setAttribute(){},addEventListener(){},removeEventListener(){}};
- const x=new Proxy({font:'',globalAlpha:1,
-  fillRect(){},
-  measureText(t){const s=+/([\d.]+)px/.exec(this.font)[1];return{width:t.length*s*.4,actualBoundingBoxAscent:s*CAPITALE}},
-  fillText(t,X,Y){n.ecrit.push({t,X,Y,h:+/([\d.]+)px/.exec(this.font)[1]*CAPITALE})},
-  setTransform(...m){n.t=m},
-  drawImage(i,X,Y,W,H){n.colle.push({X,Y,W,H,t:n.t,a:this.globalAlpha,i})}},
-  {get:(o,k)=>k in o?o[k]:()=>({addColorStop(){}}),set:(o,k,v)=>(o[k]=v,true)});
- n.getContext=t=>t==='2d'?x:null;
- return n};
-const toiles=[];
-const element=()=>({style:{},isConnected:true,children:[],replaceChildren(){this.children=[]},append(x){this.children.push(x)},setAttribute(){},addEventListener(){},firstChild:{},lastChild:{style:{}},offsetWidth:40});
-const document={hidden:false,currentScript:null,fonts:{add(){}},addEventListener(){},createElement:t=>{if(t!=='canvas')return element();const c=canevas();toiles.push(c);return c}};
-const images=[];
-const requestAnimationFrame=f=>images.push(f),cancelAnimationFrame=()=>{images.length=0};
-const window={};
-let temps=1000;
-const noms={window,document,devicePixelRatio:1,matchMedia:()=>({matches:false}),console:{warn(...m){throw new Error(m.join(' '))},error(){},log(){}},
- requestAnimationFrame,cancelAnimationFrame,setTimeout:()=>0,clearTimeout(){},performance:{now:()=>temps},FontFace:class{async load(){return this}}};
-// Un fichier par balise, comme dans la page : « PF » est posé sur la fenêtre.
-for(const f of['socle','trois','terrain','horloge','scene3d','pont'])
- new Function(...Object.keys(noms),'PF',lire(`web/pelouse/${f}.js`))(...Object.values(noms),window.PF);
-
-const hote=element(),etat={scene:'cercle',match:'m',ha:'Dimanche\n14 juin',txt:'20h30',hb:'',trait:1,places:16,joueurs:[],coach:null,kit:{j:['#d71932','#ffffff',0],g:['#ffc21f','#1d2622',0]},marche:false,duree:5400,w:370,h:520,zone:[90,260]};
-const pont=window.PFPelouse;
-const image=()=>{temps+=16;const l=images.splice(0);l.forEach(f=>f(temps));return l.length};
+const assert=require('node:assert/strict');
+const {appareil,cercle:etat,CAPITALE}=require('./pelouse_outils.cjs');
+const {pont,hote,toiles,image,ouvre}=appareil();
 
 (async()=>{
- pont.monter(hote,JSON.stringify(etat),e=>{throw new Error(e)});
- for(let i=0;i<5;i++)await Promise.resolve();
- await new Promise(r=>setImmediate(r));
+ await ouvre(etat);
  for(let i=0;i<240;i++)image();
  // Où la date est vraiment peinte : le texte est écrit sur une toile, collée
  // ensuite sur l'herbe.
