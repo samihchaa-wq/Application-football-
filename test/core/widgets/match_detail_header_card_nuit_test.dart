@@ -37,6 +37,42 @@ void main() {
     expect(find.text('Waze'), findsOneWidget);
   });
 
+  testWidgets(
+      'date, type et heure sur une ligne ; trop étroit, le type passe '
+      'dessous', (t) async {
+    addTearDown(t.view.reset);
+    t.view.devicePixelRatio = 1;
+    final carte = MatchDetailHeaderCard(
+      homeName: 'Les Tilleuls',
+      awayName: 'Montcornu',
+      ownIsHome: true,
+      kickoffAt: DateTime.utc(2027, 1, 7, 19, 30),
+      matchType: 'championnat',
+      typeLabel: 'Championnat · J9',
+    );
+    double milieu(String mot) => t.getCenter(find.text(mot)).dy;
+
+    t.view.physicalSize = const Size(1400, 800);
+    await montre(t, carte);
+    expect(milieu('20h30'), milieu('Jeudi 7 janvier 2027'));
+    expect(milieu('Champ. · J9'), milieu('Jeudi 7 janvier 2027'));
+    expect(
+      {
+        for (final mot in ['Jeudi 7 janvier 2027', 'Champ. · J9', '20h30'])
+          t.widget<Text>(find.text(mot)).style!.fontSize,
+      },
+      hasLength(1),
+    );
+
+    t.view.physicalSize = const Size(320, 800);
+    await montre(t, carte);
+    expect(
+      milieu('Championnat · J9'),
+      greaterThan(milieu('Jeudi 7 janvier 2027')),
+    );
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('après : le score dans la couleur du résultat, et le vote',
       (t) async {
     var vote = 0;

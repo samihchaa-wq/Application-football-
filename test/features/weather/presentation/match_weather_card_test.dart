@@ -82,11 +82,16 @@ Widget _app({
       theme: ThemeData.dark(useMaterial3: true),
       home: Scaffold(
         body: SingleChildScrollView(
-          child: MatchWeatherCard(
-            matchId: 'match-1',
-            kickoffAt: kickoff,
-            plannedDurationMinutes: 90,
-            now: now,
+          child: Consumer(
+            builder: (_, ref, __) {
+              final meteo = meteoAMontrer(
+                ref,
+                matchId: 'match-1',
+                kickoffAt: kickoff,
+                now: now,
+              );
+              return meteo == null ? const SizedBox() : MeteoCourte(meteo);
+            },
           ),
         ),
       ),
@@ -111,7 +116,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Météo au coup d’envoi'), findsNothing);
+    expect(find.byType(MeteoCourte), findsNothing);
     expect(repository.watchCount, 0);
   });
 
@@ -122,12 +127,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Météo au coup d’envoi'), findsOneWidget);
+    expect(find.byType(MeteoCourte), findsOneWidget);
     expect(find.text('16°C'), findsOneWidget);
-    expect(find.text('Ressenti 14°C'), findsOneWidget);
-    expect(find.text('Pluie'), findsWidgets);
-    expect(find.text('65 %'), findsOneWidget);
-    expect(find.text('22 km/h'), findsOneWidget);
+    // Le dessin et la température, rien d'autre.
+    expect(find.byType(Icon), findsOneWidget);
+    expect(find.byType(Text), findsOneWidget);
   });
 
   testWidgets('la carte n’affiche plus les trois créneaux ni l’indice Grinta', (
@@ -176,7 +180,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Météo au coup d’envoi'), findsOneWidget);
+      expect(find.byType(MeteoCourte), findsOneWidget);
     },
   );
 
@@ -195,7 +199,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Météo au coup d’envoi'), findsNothing);
+    expect(find.byType(MeteoCourte), findsNothing);
   });
 
   testWidgets('les conditions météo restent lisibles au coup d’envoi', (
@@ -213,8 +217,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Orage'), findsOneWidget);
-    expect(find.text('70 km/h'), findsOneWidget);
+    // Le mot n'est plus écrit, mais un lecteur d'écran le dit.
+    expect(
+      tester.widget<Icon>(find.byType(Icon)).semanticLabel,
+      'Orage',
+    );
   });
 
   testWidgets('aucun cache météo ne laisse simplement la carte absente', (
@@ -231,6 +238,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Météo au coup d’envoi'), findsNothing);
+    expect(find.byType(MeteoCourte), findsNothing);
   });
 }

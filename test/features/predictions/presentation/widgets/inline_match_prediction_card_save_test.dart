@@ -84,19 +84,23 @@ void main() {
   ) async {
     final repository = _FakePredictionsRepository(filled: true);
     await _pump(tester, repository);
-    expect(find.text('Prono enregistré'), findsOneWidget);
+    expect(find.text('Enregistré'), findsOneWidget);
+
+    // Ni bouton, ni heure limite : tout remonte.
+    expect(find.byType(NuitBouton), findsNothing);
+    expect(find.textContaining('Tu peux le changer'), findsNothing);
 
     final plus = find.byIcon(NuitIcones.plus).first;
     final minus = find.byIcon(NuitIcones.moins).first;
     await tester.tap(plus);
     await tester.pumpAndSettle();
-    expect(find.text('Prono enregistré'), findsNothing);
+    expect(find.text('Enregistré'), findsNothing);
     expect(find.text('À enregistrer'), findsOneWidget);
 
     // Retour au score enregistré : plus rien à enregistrer.
     await tester.tap(minus);
     await tester.pumpAndSettle();
-    expect(find.text('Prono enregistré'), findsOneWidget);
+    expect(find.text('Enregistré'), findsOneWidget);
 
     await tester.tap(plus);
     await tester.pumpAndSettle();
@@ -108,7 +112,7 @@ void main() {
 
     await _tapSave(tester);
     expect(repository.scoreOwn, 3);
-    expect(find.text('Prono enregistré'), findsOneWidget);
+    expect(find.text('Enregistré'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
     await _dismissSnackBar(tester);
   });

@@ -13,6 +13,7 @@ class NuitBulle extends StatelessWidget {
     required this.child,
     this.titre,
     this.droite,
+    this.titreCentre = false,
     this.teinte = NuitTeinte.ardoise,
     this.interieur = EdgeInsets.zero,
     this.dehors = const EdgeInsets.fromLTRB(
@@ -28,6 +29,9 @@ class NuitBulle extends StatelessWidget {
 
   /// Un mot à droite du titre, dans le bandeau.
   final String? droite;
+
+  /// Le titre au milieu du bandeau, pour une petite bulle.
+  final bool titreCentre;
   final NuitTeinte teinte;
   final EdgeInsets interieur;
   final EdgeInsets dehors;
@@ -53,7 +57,12 @@ class NuitBulle extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (titre != null)
-                NuitBandeau(titre: titre!, droite: droite, teinte: teinte),
+                NuitBandeau(
+                  titre: titre!,
+                  droite: droite,
+                  centre: titreCentre,
+                  teinte: teinte,
+                ),
               Padding(padding: interieur, child: child),
             ],
           ),
@@ -65,12 +74,14 @@ class NuitBandeau extends StatelessWidget {
   const NuitBandeau({
     required this.titre,
     this.droite,
+    this.centre = false,
     this.teinte = NuitTeinte.ardoise,
     super.key,
   });
 
   final String titre;
   final String? droite;
+  final bool centre;
   final NuitTeinte teinte;
 
   @override
@@ -87,7 +98,11 @@ class NuitBandeau extends StatelessWidget {
             Expanded(
               child: Semantics(
                 header: true,
-                child: Text(titre, style: NuitTexte.petit.enDemi),
+                child: Text(
+                  titre,
+                  textAlign: centre ? TextAlign.center : null,
+                  style: NuitTexte.petit.enDemi,
+                ),
               ),
             ),
             if (droite != null) ...[

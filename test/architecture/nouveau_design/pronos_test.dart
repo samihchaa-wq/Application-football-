@@ -259,7 +259,7 @@ void main() {
     await attends(t);
     expect(pronos.envois, ['2-1']);
     expect(find.text('Pronostic enregistré.'), findsOneWidget);
-    expect(find.text('Prono enregistré'), findsOneWidget);
+    expect(find.text('Enregistré'), findsOneWidget);
   });
 
   // Le réseau lâche pendant l'envoi : l'appli ne sait pas si le prono est

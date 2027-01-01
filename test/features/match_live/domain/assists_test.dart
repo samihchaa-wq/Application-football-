@@ -117,7 +117,7 @@ void main() {
     );
 
     expect(find.textContaining('21 mai 2026'), findsOneWidget);
-    expect(find.textContaining('Championnat · J23'), findsOneWidget);
+    expect(find.textContaining('Champ. · J23'), findsOneWidget);
     for (final but in ['2', '8']) {
       expect(find.text(but), findsOneWidget);
     }
