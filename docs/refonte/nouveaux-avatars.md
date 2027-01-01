@@ -15,7 +15,7 @@ Réussi si : un joueur se retrouve dans son avatar, l'accueil s'ouvre aussi vite
 - Joueur sans choix : un avatar de base, le même pour tous. Tenue : les maillots du match.
 - Niveaux : 10, 20, 50 et 100 jours sur l'appli. Un niveau ne redescend jamais.
 - Pas de nom de vrai joueur dans les données d'essai. Aucune règle propre à un club.
-- Appareil sans 3D : l'appli reste utilisable, avec une image fixe.
+- Appareil sans 3D : sur l'accueil, des joueurs dessinés à plat, qui jouent quand même ; dans « Mon avatar », les choix marchent, sans l'aperçu.
 
 ## Ce qui change
 
@@ -45,23 +45,40 @@ Partout ailleurs (« Mon avatar »), un seul joueur, donc la pleine qualité.
 
 - Moteur et pièces : sources dans `docs/refonte/sources/avatars`, construites vers `web/avatars`. Une seule copie de three, partagée avec la pelouse. Chaque pièce est chargée le jour où on en a besoin, puis gardée par le téléphone.
 - Pelouse : `web/pelouse/terrain.js` continue de décider qui est là et où. Seuls changent le dessin des joueurs et le jeu de ballon.
+- Contour noir : parti avec l'ancien personnage. Celui du tracteur et du chariot à craie aussi, pour que tout aille ensemble.
 - Passes : le ballon part du vrai point de contact du passeur et arrive au vrai point de contact du receveur, en chute libre entre les deux.
 - Choix enregistrés : une migration ajoutée, jamais une ancienne modifiée. Une colonne de plus dans `profile_avatars`, mêmes droits, même cloisonnement entre clubs. Les anciennes versions de l'appli continuent de lire et d'écrire les anciens choix sans abîmer les nouveaux.
 - Avatars déjà faits : convertis à la lecture vers le choix le plus proche. Rien n'est réécrit tant que le joueur n'enregistre pas.
 
-## Étapes
+## Ce qui a été mesuré (31 décembre)
 
-Une seule demande de fusion, en brouillon, remplie étape par étape et mise en ligne d'un coup : l'ancien et le nouveau personnage ne se croisent jamais dans l'appli.
+| | Avant | Après |
+|---|---|---|
+| Joueurs et pelouse à télécharger, une seule fois | 253 Ko | 823 Ko |
+| Pelouse visible à la première ouverture, bonne 4G | 5,5 s | 5,0 s |
+| Premiers joueurs, bonne 4G | 5,5 s | 5,5 s |
+| Pelouse visible, mauvaise 4G | 23,9 s | 22,6 s |
+| Premiers joueurs, mauvaise 4G | 23,9 s | 24,6 s |
+| Triangles à dessiner à chaque image, vingt joueurs | 624 000 | 153 000 |
+| Calcul et dessin d'une image, processeur ralenti quatre fois | 15,5 ms | 16,3 ms |
+| Blocages de plus de 200 ms à l'arrivée, même processeur | 20 | 7 |
 
-1. **Mon avatar** : personnage, choix, jonglage seul, enregistrement, conversion.
-2. **Accueil** : les mêmes joueurs, le jeu de passes, la version légère.
-3. **Profil** : le visage.
-4. **Grand tri** : l'ancien personnage, ses gestes, leurs sources et leurs essais quittent le dépôt (« Il faudra aussi jeter ce qui ne sert plus », 31 décembre). Seulement ce que le nouveau remplace ; la liste est donnée à Samih.
-5. **Contrôles** : poids, vitesse, vieux téléphones, appareils sans 3D, tests, règles écrites mises à jour.
-6. **Avant / après montré à Samih**, puis son « oui », puis la mise en ligne.
+Le reste de l'appli pèse 3 870 Ko à la première ouverture, comme avant. Aux ouvertures suivantes, rien n'est retéléchargé. Les pièces arrivent après la pelouse et la date : elles ne retardent pas l'affichage.
+
+Ces mesures viennent d'un ordinateur sans carte graphique : les écarts comptent, pas les durées. Vrai téléphone : 60 images par seconde chez Samih en vue Jongle ; l'accueil est à essayer sur la [page animée](https://claude.ai/artifact/6suvgwToYVsqXc3fvWADWK).
+
+## Où on en est
+
+Une seule demande de fusion, en brouillon, mise en ligne d'un coup : l'ancien et le nouveau personnage ne se croisent jamais dans l'appli.
+
+1. **Mon avatar** : fait. Personnage, choix, jonglage seul, enregistrement, conversion.
+2. **Accueil** : fait. Les mêmes joueurs, le jeu de passes, la version légère.
+3. **Profil** : fait. Le visage.
+4. **Grand tri** : fait, seulement pour ce que le nouveau remplace. Partis : l'ancien dessin des joueurs et leurs gestes, l'ancien jongleur, leurs essais, les sources de l'ancienne maquette de l'accueil, la maquette des anciens niveaux, la note de l'ancienne Brésilienne.
+5. **Avant / après** : montré le 31 décembre. Reste le « oui » de Samih, puis la mise en ligne.
 
 ## À surveiller
 
-- **Poids** : l'accueil actuel charge environ 260 Ko de 3D. Le nouveau en chargera plus. À mesurer et à annoncer avant la fusion, avec le temps d'ouverture avant / après.
-- **Vrais téléphones** : seul essai à ce jour, celui de Samih, 60 images par seconde en vue Jongle. L'accueil à vingt joueurs reste à essayer.
 - **Publication** : la fusion applique la migration en production toute seule. Ne fusionner qu'après son « oui », contrôles verts, sans autre publication en cours.
+- **Plus tard** : une migration à part retirera les anciennes colonnes et les trois anciennes fonctions des avatars, quand plus aucun téléphone n'aura la version d'avant.
+- **Petits défauts connus**, invisibles à la taille de l'accueil : cheveux clairs avec dégradé haut, une petite zone grise près de l'oreille ; bras très écartés, la manche tire sur le maillot.
