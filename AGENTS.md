@@ -124,6 +124,8 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
   est retiré du code. Retour en arrière : annuler la fusion et republier.
 - **Série du moment** de l'équipe (victoires d'affilée, matchs sans défaite) :
   gardée dans Stats › Équipe, en haut de la bulle « Séries » (27/12).
+- Accueil : pas de cercle vert autour de son propre joueur (01/01) ; il reste en
+  haut du cercle.
 - **Jonglage de l'avatar** (31/12, remplace les règles des 24 et 29/12) : chaque
   passage se découpe en réception, geste, renvoi, et le nombre de jongles les
   compte tous. **Le ballon ne tombe jamais**, à aucun niveau.
