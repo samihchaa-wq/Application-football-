@@ -184,6 +184,7 @@ export function mat(o) {
     (o.fin || '') +
     (o.norm || '') +
     (o.fv || '') +
+    (o.soleil || '') +
     (o.side || '') +
     (cl === 'peau') +
     (cl === 'cheveux' || o.deux === 'cheveux' ? 'C' : '') +
@@ -257,7 +258,7 @@ export function mat(o) {
         `{vec3 N=normalize(vN);${o.side === T.DoubleSide && !o.piece ? 'if(!gl_FrontFacing)N=-N;' : ''}vec3 E=normalize(vVue);${o.norm || ''}
        ${lumiere(cl, cl === 'peau' && o.visage ? (o.piece ? 'VP' : 'V') : '', o)}outgoingLight=diffuseColor.rgb*L+refl;${o.deux ? `if(part2>0.){${lumiere(o.deux, 'b').replace('clamp(vOc,0.,1.)', o.ocP || 'clamp(vOc,0.,1.)')}outgoingLight=mix(outgoingLight,coul2*L+refl*mt2,part2);}` : ''}
        ${cu ? `outgoingLight=diffuseColor.rgb*L;${o.deux ? 'if(part2>0.)outgoingLight=mix(outgoingLight,coul2*L,part2);' : ''}` : ''}float sp=pow(max(dot(N,normalize(uCle+E)),0.),uBr.y)*uBr.x*a.x*a.z*brille;if(${cu ? 'false' : 'true'})outgoingLight+=uBrC*sp;
-       float fr=pow(1.-clamp(dot(N,E),0.,1.),3.);if(${cu ? 'false' : 'true'})outgoingLight+=uBrC*uBr.z*fr*a.x*smoothstep(-.4,.6,N.y+N.x*.4);${mesure(cl, cl === 'peau' && o.visage && !o.piece)}}
+       float fr=pow(1.-clamp(dot(N,E),0.,1.),3.);if(${cu ? 'false' : 'true'})outgoingLight+=uBrC*uBr.z*fr*a.x*smoothstep(-.4,.6,N.y+N.x*.4);${o.soleil||''}${mesure(cl, cl === 'peau' && o.visage && !o.piece)}}
       ${o.fin || ''}
       ${cu ? cuireF(cl, o) : '#include <opaque_fragment>'}`,
       );

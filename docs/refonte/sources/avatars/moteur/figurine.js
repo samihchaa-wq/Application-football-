@@ -67,6 +67,7 @@ const ren = (s, a) =>
     .replace(/\buC1\b/g, a[0])
     .replace(/\buC2\b/g, a[1])
     .replace(/\buMotif\b/g, a[2]);
+const SOLEIL = `{float so=dot(N,normalize(vec3(.74,.62,.28)));outgoingLight*=mix(vec3(.36,.43,.57),vec3(1.34,1.26,1.12),smoothstep(-.30,.82,so));outgoingLight/=1.+max(outgoingLight-.80,0.)*.95;}`;
 function matFigure(u, noms) {
   const iG = noms.indexOf('brasG'),
     iD = noms.indexOf('brasD');
@@ -74,6 +75,7 @@ function matFigure(u, noms) {
     cl: 'tissu',
     deux: 'peau',
     cle: 'figurine',
+    soleil: SOLEIL,
     side: T.DoubleSide,
     lis: 0.05,
     u,

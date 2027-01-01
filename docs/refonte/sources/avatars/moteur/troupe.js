@@ -17,17 +17,18 @@ const TAU = 2 * Math.PI,
   lisse = (x) => x * x * (3 - 2 * x),
   /* un joueur de taille moyenne : ses mètres, pour une unité de taille de terrain.js */ E = 0.94,
   /* le jardinier, à la mesure de ses machines */ JARDIN = 0.86,
-  /* le corps, membre par membre, pour son ombre : deux articulations, l'épaisseur, 1 pour un pied */ TRACES = [
+  /* le corps, membre par membre, pour son ombre : deux articulations, leurs épaisseurs, 1 pour un pied ; de combien on dépasse la seconde */ TRACES = [
     ...['G', 'D'].flatMap((c) => [
-      ['pied' + c, 'orteil' + c, 0.045, 1],
-      ['tibia' + c, 'pied' + c, 0.05, 0],
-      ['cuisse' + c, 'tibia' + c, 0.075, 0],
-      ['bras' + c, 'avbras' + c, 0.045, 0],
-      ['avbras' + c, 'main' + c, 0.04, 0],
+      ['pied' + c, 'orteil' + c, 0.04, 0.036, 1, 0.03],
+      ['tibia' + c, 'pied' + c, 0.056, 0.042, 0, 0],
+      ['cuisse' + c, 'tibia' + c, 0.088, 0.06, 0, 0],
+      ['bras' + c, 'avbras' + c, 0.056, 0.042, 0, 0],
+      ['avbras' + c, 'main' + c, 0.042, 0.036, 0, 0.08],
+      ['bras' + c, 'cuisse' + c, 0.07, 0.105, 0, 0],
     ]),
-    ['bassin', 'buste', 0.14, 0],
-    ['buste', 'cou', 0.15, 0],
-    ['cou', 'tete', 0.1, 0],
+    ['buste', 'bassin', 0.13, 0.13, 0, 0],
+    ['buste', 'tete', 0.13, 0.078, 0, 0.05],
+    ['tete', 'tete', 0.15, 0.15, 0, 0.11],
   ],
   JARDINIER = {
     m1: '#f1e9d4',
@@ -429,17 +430,24 @@ export class Troupe {
         { X, Z, e } = a,
         c = Math.cos(a.capE) * e,
         s = Math.sin(a.capE) * e;
-      for (const [n, o, r, pied] of TRACES) {
+      for (const [n, o, r, r1, pied, plus] of TRACES) {
         const p = J[n],
-          q = J[o];
+          A = n === o ? J.cou : p;
+        let q = J[o];
+        if (plus) {
+          const l = plus / (Math.hypot(q.x - A.x, q.y - A.y, q.z - A.z) || 1);
+          q = { x: q.x + (q.x - A.x) * l, y: q.y + (q.y - A.y) * l, z: q.z + (q.z - A.z) * l };
+        }
+        const P = n === o ? q : p;
         trace(
-          X + p.x * c + p.z * s,
-          Z + PLAT * (p.z * c - p.x * s),
-          e * (p.y - (pied ? 0.112 : 0)),
+          X + P.x * c + P.z * s,
+          Z + PLAT * (P.z * c - P.x * s),
+          e * (P.y - (pied ? 0.112 : 0)),
           X + q.x * c + q.z * s,
           Z + PLAT * (q.z * c - q.x * s),
           e * (q.y - (pied ? 0.036 : 0)),
           r * e,
+          r1 * e,
           pied,
           e,
         );
