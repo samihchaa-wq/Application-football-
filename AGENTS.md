@@ -153,6 +153,9 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
 - **Badges, armoire et fiche joueur** : cinq par ligne au téléphone, le nom
   seul dessous (ni « Matchs, carrière » ni équivalent). Derniers matchs de la
   fiche joueur : le score en couleur, sans « Gagné / Nul / Perdu » (30/12).
+- **Ballon et crampon à côté d'un joueur** : le trait imaginaire qui les sépare
+  passe au milieu du joueur, pas en haut de sa photo ; seul, un dessin est au
+  milieu. Contour sombre et fin autour du dessin et de son nombre (01/01).
 - **Pas de nouveauté pour l'instant** : réponse aux événements, coupe, cartons
   et entraînements proposés le 27/12 au soir, non retenus. Ne pas les faire
   sans une nouvelle demande.

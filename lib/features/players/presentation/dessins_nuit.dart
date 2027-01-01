@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 
 /// Le ballon d'un but et la chaussure à crampons d'une passe décisive, sans
-/// cadre. Sur la pelouse, une [ombre] douce les détache du vert et des photos.
+/// cadre. Sur la pelouse, un [contour] fin et sombre les détache du vert, des
+/// lignes et des maillots.
 /// Licence du ballon : `assets/fonts/LICENSE-dessins.txt`.
 class DessinNuit extends StatelessWidget {
   const DessinNuit.ballon({
     this.hauteur = 18,
     this.couleur = Colors.white,
-    this.ombre = false,
+    this.contour = 0,
     super.key,
   })  : _trace = _ballon,
         _boite = const Size(24, 24);
@@ -18,21 +19,23 @@ class DessinNuit extends StatelessWidget {
   const DessinNuit.chaussure({
     this.hauteur = 18,
     this.couleur = Colors.white,
-    this.ombre = false,
+    this.contour = 0,
     super.key,
   })  : _trace = _chaussure,
         _boite = const Size(22, 15.5);
 
   final double hauteur;
   final Color couleur;
-  final bool ombre;
+
+  /// Son épaisseur, tout autour du dessin : elle s'ajoute à sa taille.
+  final double contour;
   final String _trace;
   final Size _boite;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
         size: Size(hauteur * _boite.width / _boite.height, hauteur),
-        painter: _Peintre(_trace, _boite, couleur, ombre),
+        painter: _Peintre(_trace, _boite, couleur, contour),
       );
 }
 
@@ -83,23 +86,27 @@ const _chaussure = 'M0.76 3.74C0.96 2.94 1.76 2.44 2.56 2.84'
     'C0.84 11 0.49 10.6 0.36 9.94C0.06 8.34 0.16 5.94 0.76 3.74Z';
 
 class _Peintre extends CustomPainter {
-  const _Peintre(this.trace, this.boite, this.couleur, this.ombre);
+  const _Peintre(this.trace, this.boite, this.couleur, this.contour);
 
   final String trace;
   final Size boite;
   final Color couleur;
-  final bool ombre;
+  final double contour;
 
   @override
   void paint(Canvas canvas, Size size) {
     final echelle = size.height / boite.height;
     final chemin = _chemin(trace);
     canvas.scale(size.width / boite.width, echelle);
-    if (ombre) {
-      final flou = Paint()
-        ..color = const Color(0xB3000000)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 1.3 / echelle);
-      canvas.drawPath(chemin.shift(Offset(0, .8 / echelle)), flou);
+    if (contour > 0) {
+      canvas.drawPath(
+        chemin,
+        Paint()
+          ..color = NuitCouleurs.sol
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 2 * contour / echelle,
+      );
     }
     // Les pièces noires du ballon.
     if (trace == _ballon) {
@@ -116,7 +123,7 @@ class _Peintre extends CustomPainter {
   bool shouldRepaint(_Peintre ancien) =>
       ancien.trace != trace ||
       ancien.couleur != couleur ||
-      ancien.ombre != ombre;
+      ancien.contour != contour;
 }
 
 final _chemins = <String, Path>{};

@@ -10,17 +10,31 @@ import 'package:petit_filet/features/sports_management/domain/match_composition.
 /// Ce qu'un joueur a fait dans un match terminé, autour de sa photo : ses
 /// buts, ses passes décisives, et la couronne de l'Homme du match.
 abstract final class ReperesNuit {
-  /// La case d'un dessin ; celle du ballon au-dessus de celle de la chaussure.
+  /// La case d'un dessin.
   static const large = 17.0;
   static const haut = 15.0;
-  static const pas = haut + 2;
+  static const _pas = haut + 2;
+
+  /// À quelle hauteur de la photo passe le trait imaginaire entre le ballon,
+  /// au-dessus, et la chaussure, au-dessous : le milieu du joueur, sans le
+  /// vide laissé au-dessus de sa tête.
+  static const milieu = .56;
 
   /// Du milieu d'une photo de cette taille au bord de la case : les dessins
   /// s'écartent quand la tête grandit.
   static double ecart(double taille) => math.max(16, taille * .4);
 
-  /// Du haut de la photo à la première case.
-  static const retrait = 1.0;
+  /// Du milieu de la photo au haut de la case du ballon, puis de la chaussure.
+  /// Seul, un dessin est en plein milieu.
+  static (double, double) hauteurs(
+    double taille, {
+    required bool buts,
+    required bool passes,
+  }) {
+    final trait = taille * (milieu - .5);
+    final ballon = trait - (buts && passes ? _pas - .5 : haut / 2);
+    return (ballon, buts && passes ? ballon + _pas : ballon);
+  }
 
   /// La place d'un dessin et de son nombre, écrit en petit en haut à droite,
   /// comme une puissance, à partir de deux. Rien à montrer : null.
@@ -50,13 +64,14 @@ abstract final class ReperesNuit {
     bool aDroite = false,
     double baisse = 0,
   }) {
-    final cime = centre.dy - taille / 2;
     final couronne = Couronne.surPhoto(taille);
     final ecart = ReperesNuit.ecart(taille);
+    final (ballon, chaussure) =
+        hauteurs(taille, buts: e.goals > 0, passes: e.assists > 0);
 
     Widget repere(double top, int nombre, {required bool but}) => Positioned(
           key: ValueKey('${but ? 'buts' : 'passes'}-${e.participantId}'),
-          top: top,
+          top: centre.dy + top,
           left: aDroite ? centre.dx + ecart : centre.dx - ecart - large,
           width: large,
           height: haut,
@@ -70,18 +85,13 @@ abstract final class ReperesNuit {
         );
 
     return [
-      repere(cime + retrait, e.goals, but: true),
-      // Seule, la chaussure prend la place du ballon.
-      repere(
-        cime + retrait + (e.goals > 0 ? pas : 0),
-        e.assists,
-        but: false,
-      ),
+      repere(ballon, e.goals, but: true),
+      repere(chaussure, e.assists, but: false),
       if (e.isMotm)
         Positioned(
           key: ValueKey('couronne-${e.participantId}'),
           left: centre.dx - taille / 2 + couronne.left,
-          top: cime + baisse + couronne.top,
+          top: centre.dy - taille / 2 + baisse + couronne.top,
           child: IgnorePointer(child: CouronneNuit(hauteur: couronne.height)),
         ),
     ];
@@ -245,6 +255,9 @@ class _Repere extends StatelessWidget {
   final int nombre;
   final bool but;
 
+  /// L'épaisseur du contour, autour du dessin et du nombre.
+  static const _tour = 1.0;
+
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
         child: Stack(
@@ -252,14 +265,15 @@ class _Repere extends StatelessWidget {
           alignment: Alignment.center,
           children: [
             if (but)
-              const DessinNuit.ballon(hauteur: 14, ombre: true)
+              const DessinNuit.ballon(hauteur: 14, contour: _tour)
             else
-              const DessinNuit.chaussure(hauteur: 12, ombre: true),
+              const DessinNuit.chaussure(hauteur: 12, contour: _tour),
             if (nombre > 1)
               Positioned(
                 left: ReperesNuit.large - 1,
                 top: -3,
-                // Un dessin, pas un texte à lire : il garde sa taille.
+                // Un dessin, pas un texte à lire : il garde sa taille. Son
+                // contour : le même chiffre, décalé tout autour.
                 child: Text(
                   '$nombre',
                   textScaler: TextScaler.noScaling,
@@ -268,9 +282,12 @@ class _Repere extends StatelessWidget {
                     fontSize: 12,
                     height: 1,
                     color: Colors.white,
-                    shadows: const [
-                      Shadow(blurRadius: 2.5),
-                      Shadow(blurRadius: 1.5),
+                    shadows: [
+                      for (var i = 0; i < 8; i++)
+                        Shadow(
+                          color: NuitCouleurs.sol,
+                          offset: Offset.fromDirection(i * math.pi / 4, _tour),
+                        ),
                     ],
                   ),
                 ),

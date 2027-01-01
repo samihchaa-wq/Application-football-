@@ -120,6 +120,11 @@ void rangeNoms(
     final wb = b.buts ?? 0;
     final wp = b.passes ?? 0;
     final m = math.max(wb, wp);
+    final (ballon, chaussure) = ReperesNuit.hauteurs(
+      rayon * 2,
+      buts: b.buts != null,
+      passes: b.passes != null,
+    );
     // À gauche de la photo d'habitude ; à droite tout au bord du terrain.
     b
       .._cotes = [
@@ -131,15 +136,8 @@ void rangeNoms(
         for (final d in const [0, 1])
           [
             for (final (l, haut) in [
-              if (b.buts != null) (wb, c - rayon + ReperesNuit.retrait),
-              if (b.passes != null)
-                (
-                  wp,
-                  c -
-                      rayon +
-                      ReperesNuit.retrait +
-                      (b.buts == null ? 0 : ReperesNuit.pas)
-                ),
+              if (b.buts != null) (wb, c + ballon),
+              if (b.passes != null) (wp, c + chaussure),
             ])
               d == 1
                   ? Rect.fromLTRB(
