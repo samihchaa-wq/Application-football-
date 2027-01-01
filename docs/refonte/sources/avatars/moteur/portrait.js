@@ -1,4 +1,4 @@
-/* Le visage d'un joueur en image fixe, sans fond : la ligne « Mon avatar » du profil.
+/* Le visage d'un joueur en image fixe, de face et sans fond : la ligne « Mon avatar » du profil et la fiche joueur.
    L'image faite, tout est rendu à l'appareil : elle ne change que si l'avatar change. */
 import * as T from 'three';
 import { Squelette, poseVie } from './poses.js';
@@ -7,7 +7,6 @@ import { Squelette, poseVie } from './poses.js';
 const BAS = 1.32,
   AIR = 0.03,
   FOV = 9,
-  /* il regarde un peu de côté */ AZ = -0.3,
   EL = 0.05;
 
 /* joueur : fait venir le joueur habillé (figurine.js) ; px : le côté de l'image. Rend un PNG, en octets, ou rien si l'appareil refuse la 3D */
@@ -30,7 +29,6 @@ export async function portrait(joueur, px) {
     poseVie(S, { c: 1, t: 0.4, r: 0, regard: [0, 0] });
     S.pose();
     f.g.scale.setScalar(1);
-    f.g.rotation.y = AZ;
     sc.updateMatrixWorld(true);
     const { haut, x } = coiffure(f),
       h = haut + AIR - BAS,
