@@ -37,7 +37,8 @@ void main() {
     expect(find.text('Waze'), findsOneWidget);
   });
 
-  testWidgets('date, type et heure sur une ligne ; trop étroit, le type passe '
+  testWidgets(
+      'date, type et heure sur une ligne ; trop étroit, le type passe '
       'dessous', (t) async {
     addTearDown(t.view.reset);
     t.view.devicePixelRatio = 1;
