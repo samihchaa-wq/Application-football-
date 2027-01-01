@@ -7,10 +7,9 @@ import 'package:go_router/go_router.dart';
 
 /// Accès au bilan de saison, à côté de l'armoire à badges.
 ///
-/// Le bouton reste visible jusqu'à 30 jours après l'ouverture de la saison
-/// suivante : ensuite la base cesse de servir le bilan et le bouton
-/// disparaît. Il ne
-/// s'affiche pas non plus pour un joueur qui n'a disputé aucun match.
+/// Le bouton suit l'ouverture du récap : du 20 au 31 décembre, ou quand
+/// l'administrateur l'ouvre à la main. Il ne s'affiche pas pour un joueur qui
+/// n'a disputé aucun match.
 ///
 /// Exception : un administrateur y a toujours accès, en aperçu, pour juger du
 /// rendu sans attendre la fin d'une saison. L'aperçu affiche des chiffres

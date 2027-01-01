@@ -21,7 +21,12 @@ class GuideAccueilNuit extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final etapes = [
-      ('identity', 'Logo et couleurs du club', ou.identityDone, '/admin/club'),
+      (
+        'identity',
+        'Logo et couleurs du club',
+        ou.identityDone,
+        '/admin/club/maillots',
+      ),
       ('season', 'Créer la saison', ou.seasonDone, '/admin/season'),
       ('match', 'Ajouter le prochain match', ou.matchDone, null),
       ('players', 'Inviter les joueurs', ou.playersDone, '/admin'),

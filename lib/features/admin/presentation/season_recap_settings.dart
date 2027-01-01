@@ -112,8 +112,7 @@ class _SeasonRecapSettingsCardState
                     NuitInterrupteur(
                       key: const ValueKey('club-rule-year_wrapped_open_now'),
                       texte: 'Ouvrir dès maintenant',
-                      dit: 'Sinon, il s’ouvre après le dernier match de '
-                          'l’année.',
+                      dit: 'Sinon, il s’ouvre du 20 au 31 décembre.',
                       marge: NuitMesures.marge,
                       valeur: openNow.value == 1,
                       occupe: _pending.contains(openNow.key),

@@ -574,7 +574,11 @@ void main() {
           path: '/',
           builder: (_, __) => const Scaffold(body: HomePage()),
         ),
-        for (final page in ['/admin/club', '/admin/season', '/admin'])
+        for (final page in [
+          '/admin/club/maillots',
+          '/admin/season',
+          '/admin',
+        ])
           GoRoute(path: page, builder: (_, __) => Text(page)),
       ],
     );
@@ -662,7 +666,7 @@ void main() {
     }
 
     for (final (etape, page) in [
-      ('identity', '/admin/club'),
+      ('identity', '/admin/club/maillots'),
       ('season', '/admin/season'),
       ('players', '/admin'),
     ]) {
@@ -677,7 +681,7 @@ void main() {
     expect(find.text('Possible une fois la saison créée.'), findsOneWidget);
     // Une étape faite ne mène plus nulle part.
     await touche('identity');
-    expect(find.text('/admin/club'), findsNothing);
+    expect(find.text('/admin/club/maillots'), findsNothing);
   });
 
   photographie('Le premier match ajouté, le guide se fait petit', (t) async {

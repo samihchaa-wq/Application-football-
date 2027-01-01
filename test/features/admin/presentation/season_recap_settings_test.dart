@@ -70,6 +70,8 @@ void main() {
     final finder =
         find.byKey(const ValueKey('club-rule-year_wrapped_open_now'));
     expect(tester.widget<NuitInterrupteur>(finder).valeur, isFalse);
+    expect(
+        find.text('Sinon, il s’ouvre du 20 au 31 décembre.'), findsOneWidget);
     await tester.tap(finder);
     await tester.pumpAndSettle();
     expect(repository.values['year_wrapped_open_now'], 1);

@@ -6,9 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Disponibilité du bilan de saison.
 ///
-/// Le bouton reste visible jusqu'à 30 jours après l'ouverture de la saison
-/// suivante : passé ce délai, la base cesse de servir le bilan et `available`
-/// repasse à faux.
+/// `available` est vrai tant que le récap est ouvert : du 20 au 31 décembre, ou
+/// quand l'administrateur l'ouvre à la main.
 class SeasonWrappedState {
   const SeasonWrappedState({
     required this.available,

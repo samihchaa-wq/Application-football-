@@ -66,6 +66,11 @@ begin
 end;
 $function$;
 
+-- Le récap lit toujours ce jour-là, hors de son ouverture automatique.
+create or replace function private.year_wrapped_now()
+returns timestamptz language sql stable security definer set search_path to ''
+as $function$ select '2026-12-19 21:00+01'::timestamptz $function$;
+
 -- 1. Récap ouvert sans aucun match : rien à montrer, aucune erreur.
 insert into private.club_rules(club_id, key, value, updated_at)
 select id, 'year_wrapped_open_now', 1, '2026-12-19 20:00+01' from recap_club;

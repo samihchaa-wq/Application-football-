@@ -135,7 +135,11 @@ insert into public.year_wrapped(club_id,year,profile_id,
 select id,2026,
   'fa010000-0000-0000-0000-00000000000a',1,1,1,0,0,2,0,0,1
 from interseason_clubs where label='a';
--- Le récap ne s'ouvre plus tout seul : l'admin du club A l'ouvre.
+-- Le récap lit toujours ce jour-là, hors de son ouverture automatique.
+create or replace function private.year_wrapped_now()
+returns timestamptz language sql stable security definer set search_path to ''
+as $function$ select '2026-12-19 21:00+01'::timestamptz $function$;
+-- L'admin du club A l'ouvre à la main.
 insert into private.club_rules(club_id,key,value,updated_at)
 select id,'year_wrapped_open_now',1,'2026-12-19 20:00+01'
 from interseason_clubs where label='a';
@@ -149,7 +153,7 @@ select is(public.get_my_season_wrapped()->>'matches_played','1',
   'le bilan personnel de A est lisible');
 reset role;
 
--- Ouverture suivante : l’ancienne saison reste Précédente et le récap se cache 30 jours après son ouverture.
+-- Ouverture suivante : l’ancienne saison reste Précédente et le récap ne bouge pas.
 set local session_replication_role = replica;
 insert into public.seasons(id,name,status,club_id)
 select 'fa020000-0000-0000-0000-000000000002','2091-2092','open',id
@@ -160,10 +164,10 @@ select is((select season_id from public.v_statistics_season_periods
   where period_key='previous'),'fa020000-0000-0000-0000-00000000000a'::uuid,
   'ouvrir la suivante ne décale pas les statistiques précédentes');
 select is(public.get_season_wrapped_state()->>'available','true',
-  'juste après l’ouverture de la suivante, la vidéo reste visible (30 jours)');
+  'juste après l’ouverture de la suivante, la vidéo reste visible');
 reset role;
 set local session_replication_role = replica;
--- Interrupteur admin : désactivé = fermé, activé = ouvert.
+-- Hors du 20 au 31 décembre : désactivé = fermé, activé = ouvert.
 update private.club_rules set value=0
 where key='year_wrapped_open_now'
   and club_id=(select id from interseason_clubs where label='a');

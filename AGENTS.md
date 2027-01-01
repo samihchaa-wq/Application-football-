@@ -88,7 +88,9 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
   tous les matchs (appli + archive historique) sauf les « Match entre nous ».
 - Égalités : tous les ex æquo sont gardés, noms joints par « et », phrase
   accordée au pluriel.
-- Visible 30 jours ; votes de l'année révélés, passes et pronos cachés avant 2027.
+- Ouvert tout seul du 20 décembre à 12 h au 31 décembre à 23 h 59, à partir de
+  2027 ; « Ouvrir dès maintenant » l'ouvre en dehors de ces dates (01/01).
+- Votes de l'année révélés, passes et pronos cachés avant 2027.
 - Photo du joueur si elle existe, initiales sinon, partout.
 - Onze type : au moins un tiers des matchs de l'année, gardien d'office,
   meilleurs taux de victoire, dispositif choisi parmi les classiques.
@@ -100,6 +102,8 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
 - Désactivée par défaut, aucune catégorie par défaut : l'admin les crée.
 - Vote secret, 1 vote par catégorie, pas de vote pour soi, nominés sans stats.
 - Un badge par catégorie, remis quand le gagnant a vu sa révélation.
+- Réglages en un seul bloc, comme le récap : l'interrupteur, « Catégories et
+  nominés », « Vote ». Les nominés se préparent cérémonie coupée (01/01).
 
 ## Interface
 - Tablette et ordinateur : **une vraie mise en page, choisie selon la place
@@ -120,6 +124,8 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
   est retiré du code. Retour en arrière : annuler la fusion et republier.
 - **Série du moment** de l'équipe (victoires d'affilée, matchs sans défaite) :
   gardée dans Stats › Équipe, en haut de la bulle « Séries » (27/12).
+- Accueil : pas de cercle vert autour de son propre joueur (01/01) ; il reste en
+  haut du cercle.
 - **Jonglage de l'avatar** (31/12, remplace les règles des 24 et 29/12) : chaque
   passage se découpe en réception, geste, renvoi, et le nombre de jongles les
   compte tous. **Le ballon ne tombe jamais**, à aucun niveau.

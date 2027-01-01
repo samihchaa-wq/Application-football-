@@ -41,7 +41,7 @@ const _regles = <ClubRule>[
     key: 'year_wrapped_open_now',
     label: 'Récap de l’année : ouvrir dès maintenant',
     description:
-        'Rend le récap de l’année en cours visible tout de suite, même s’il reste des matchs à jouer. Il se met à jour après chaque compte rendu de match. Désactivé : il s’ouvre après le dernier match de l’année.',
+        'Activé : le récap de l’année est visible par tous les joueurs. Désactivé : il s’ouvre tout seul du 20 décembre à 12 h au 31 décembre à 23 h 59.',
     unit: 'bool',
     group: 'Bilan de saison',
     defaultValue: 0,
@@ -221,12 +221,18 @@ void main() {
     onEst(DateTime(2026, 12, 28, 12));
     await ouvre(t);
     await photo(t, 'saison');
+    await touche(t, find.text('Catégories et nominés'));
+    await photo(t, 'saison-categories');
     await touche(t, find.text('Joueur de l’année'));
     await photo(t, 'saison-categorie');
     await touche(t, find.text('Supprimer cette catégorie'));
     await photo(t, 'saison-supprime');
     question(t, 190);
     await touche(t, find.text('Annuler'));
+    await t.tap(find.byTooltip('Retour').last);
+    await attends(t);
+    await touche(t, find.text('Changer l’ordre'));
+    await photo(t, 'saison-ordre');
     await t.tap(find.byTooltip('Retour').last);
     await attends(t);
     await touche(t, find.text('Statistiques affichées'));
@@ -243,12 +249,12 @@ void main() {
       const Color(0xFFFFFFFF),
     );
     await touche(t, find.text('Annuler'));
+    await touche(t, find.text('Vote'));
+    await photo(t, 'saison-vote');
     await touche(t, find.text('Clôturer le vote maintenant'));
     await photo(t, 'saison-clot');
     question(t, 188);
     await touche(t, find.text('Annuler'));
-    await touche(t, find.text('Changer l’ordre'));
-    await photo(t, 'saison-ordre');
     await ouvre(t, haut: 852, ouverte: false, ballon: false);
     await photo(t, 'saison-aucune');
     await touche(t, find.text('Créer une saison'));
@@ -267,9 +273,14 @@ void main() {
     );
     await photo(t, 'saison-bloquee');
     await ouvre(t, ballon: false);
-    expect(find.text('Durée du vote'), findsNothing);
     await photo(t, 'saison-sans-ballon');
+    // Les nominés se préparent avant d'ouvrir le vote ; rien à clôturer.
+    expect(find.text('Catégories et nominés'), findsOneWidget);
+    await touche(t, find.text('Vote'));
+    expect(find.text('Durée du vote'), findsOneWidget);
+    expect(find.text('Clôturer le vote maintenant'), findsNothing);
     await ouvre(t, clos: true);
+    await touche(t, find.text('Catégories et nominés'));
     await touche(t, find.text('Joueur de l’année'));
     await photo(t, 'saison-vote-termine');
     expect(find.text('Adam Keller'), findsNothing);
