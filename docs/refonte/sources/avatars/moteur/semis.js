@@ -955,7 +955,7 @@ function pose(C, x, y, p, uv) {
   for (let k = 0; k < 7; k++) {
     plat(x, y, z, uv);
     if (!lire(C, uv[0], uv[1], p)) return false;
-    z = p[2] + (y - p[1]) * 0;
+    z = p[2];
   }
   plat(x, y, z, uv);
   return lire(C, uv[0], uv[1], p);

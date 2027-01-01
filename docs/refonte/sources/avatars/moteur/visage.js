@@ -221,7 +221,7 @@ export class Visage {
     this.F = fF;
     const { R, ec, B, forme, lip } = o,
       s = {
-        F: o.sF ?? String(Math.random()),
+        F: o.sF,
         B: JSON.stringify(B),
         fo: JSON.stringify(forme) + ec,
         lip: JSON.stringify(lip),
