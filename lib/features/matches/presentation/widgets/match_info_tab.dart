@@ -11,9 +11,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 
-/// Onglet « Info » d'une fiche de match : rendez-vous, maillot, météo et les
-/// dernières rencontres contre l'adversaire. Date, heure, type et adresse sont
-/// portés par la carte du match au-dessus des onglets.
+/// Onglet « Info » d'une fiche de match : rendez-vous, maillot et météo sur une
+/// ligne, puis les dernières rencontres contre l'adversaire. Date, heure, type
+/// et adresse sont portés par la carte du match au-dessus des onglets.
 class MatchInfoTab extends ConsumerWidget {
   const MatchInfoTab({super.key, required this.matchId});
 
@@ -58,6 +58,16 @@ extension on MatchInfoTab {
           final rencontres = info.lastEncounters.take(_encounterSlots).toList();
           final maillot = JerseyOption.fromId(info.jerseyNote);
           final rdv = info.effectiveMeetingAt;
+          // Une adresse connue, et la météo voulue par le club.
+          final meteo = info.kickoffAt != null &&
+                  info.address != null &&
+                  ref.watch(clubModuleEnabledProvider(ClubModule.weather))
+              ? meteoAMontrer(
+                  ref,
+                  matchId: matchId,
+                  kickoffAt: info.kickoffAt!,
+                )
+              : null;
           final bulles = [
             if (rdv != null)
               _petite(
@@ -67,8 +77,9 @@ extension on MatchInfoTab {
             if (info.jerseyNote != null)
               _petite(
                 'Maillot',
-                Row(
-                  spacing: 10,
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 4,
                   children: [
                     if (maillot != null)
                       SizedBox(
@@ -78,16 +89,22 @@ extension on MatchInfoTab {
                           child: KitJersey(kit: maillot.kit),
                         ),
                       ),
-                    Expanded(
-                      child: Text(
-                        maillot?.label ?? info.jerseyNote!,
-                        style: NuitTexte.texte,
-                      ),
+                    Text(
+                      maillot?.label ?? info.jerseyNote!,
+                      textAlign: TextAlign.center,
+                      style: NuitTexte.texte,
                     ),
                   ],
                 ),
               ),
+            if (meteo != null)
+              _petite('Météo', MeteoCourte(meteo), teinte: NuitTeinte.ciel),
           ];
+          // Trois bulles de front, sauf si l'écran est trop étroit pour le
+          // texte (très petit téléphone, ou texte agrandi).
+          final deFront = bulles.length < 3 ||
+              MediaQuery.sizeOf(context).width >=
+                  340 * MediaQuery.textScalerOf(context).scale(1);
           final enfants = [
             if (bulles.isNotEmpty)
               Padding(
@@ -97,8 +114,12 @@ extension on MatchInfoTab {
                   NuitMesures.espace,
                   NuitMesures.espace,
                 ),
-                child: bulles.length == 1
-                    ? bulles.single
+                child: !deFront
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: NuitMesures.espace,
+                        children: bulles,
+                      )
                     : IntrinsicHeight(
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -108,16 +129,6 @@ extension on MatchInfoTab {
                           ],
                         ),
                       ),
-              ),
-            // Une adresse connue, et
-            // la météo voulue par le club.
-            if (info.kickoffAt != null &&
-                info.address != null &&
-                ref.watch(clubModuleEnabledProvider(ClubModule.weather)))
-              MatchWeatherCard(
-                matchId: matchId,
-                kickoffAt: info.kickoffAt!,
-                plannedDurationMinutes: 90,
               ),
             if (!info.isInternal)
               NuitBulle(
@@ -146,13 +157,21 @@ extension on MatchInfoTab {
         },
       );
 
-  Widget _petite(String titre, Widget child) => NuitBulle(
+  Widget _petite(
+    String titre,
+    Widget child, {
+    NuitTeinte teinte = NuitTeinte.ardoise,
+  }) =>
+      NuitBulle(
         titre: titre,
+        titreCentre: true,
+        teinte: teinte,
         dehors: EdgeInsets.zero,
         interieur: const EdgeInsets.symmetric(horizontal: 14),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 66),
-          alignment: Alignment.centerLeft,
+          // La hauteur du maillot et de son nom : l'heure reste au milieu.
+          constraints: const BoxConstraints(minHeight: 87),
+          alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: child,
         ),

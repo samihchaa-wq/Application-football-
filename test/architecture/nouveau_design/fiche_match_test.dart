@@ -156,7 +156,12 @@ void main() {
         windGusts: 31,
       ),
     );
-    expect(find.text('Météo au coup d’envoi'), findsOneWidget);
+    // Rendez-vous, maillot et météo sur la même ligne.
+    final ligne = t.getTopLeft(find.text('Rendez-vous')).dy;
+    expect(t.getTopLeft(find.text('Maillot')).dy, ligne);
+    expect(t.getTopLeft(find.text('Météo')).dy, ligne);
+    expect(find.text('8°C'), findsOneWidget);
+    expect(find.text('Vent'), findsNothing);
     await photo(t, 'fiche-meteo');
   });
 

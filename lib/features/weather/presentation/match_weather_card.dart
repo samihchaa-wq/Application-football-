@@ -6,133 +6,48 @@ import 'package:petit_filet/features/weather/domain/match_weather.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class MatchWeatherCard extends ConsumerWidget {
-  const MatchWeatherCard({
-    required this.matchId,
-    required this.kickoffAt,
-    required this.plannedDurationMinutes,
-    this.now,
-    super.key,
-  });
-
-  final String matchId;
-  final DateTime kickoffAt;
-  final int plannedDurationMinutes;
-
-  /// Injection uniquement utile aux tests : en production l'heure du club sert
-  /// seulement à décider si la carte J-6 doit être visible. Le serveur reste la
-  /// source de vérité pour les appels météo et leur cadence.
-  final DateTime? now;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final current = now ?? ServerClock.now();
-    final opensAt = matchFeaturesOpenAt(kickoffAt);
-    if (current.isBefore(opensAt) || !current.isBefore(kickoffAt)) {
-      return const SizedBox.shrink();
-    }
-
-    final weather = ref.watch(matchWeatherProvider(matchId)).valueOrNull;
-    if (weather == null || !weather.forecastFor.isAtSameMomentAs(kickoffAt)) {
-      return const SizedBox.shrink();
-    }
-
-    return _MeteoNuit(weather);
+/// La météo à montrer pour ce match, ou rien : avant J-6 à midi, après le coup
+/// d'envoi, sans prévision, ou quand elle vise une ancienne heure.
+///
+/// [now] sert seulement aux tests. Le serveur reste la source de vérité pour
+/// les appels météo et leur cadence.
+MatchWeather? meteoAMontrer(
+  WidgetRef ref, {
+  required String matchId,
+  required DateTime kickoffAt,
+  DateTime? now,
+}) {
+  final current = now ?? ServerClock.now();
+  if (current.isBefore(matchFeaturesOpenAt(kickoffAt)) ||
+      !current.isBefore(kickoffAt)) {
+    return null;
   }
+  final weather = ref.watch(matchWeatherProvider(matchId)).valueOrNull;
+  return weather != null && weather.forecastFor.isAtSameMomentAs(kickoffAt)
+      ? weather
+      : null;
 }
 
-/// La météo : les mêmes chiffres, à la même place.
-class _MeteoNuit extends StatelessWidget {
-  const _MeteoNuit(this.weather);
+/// Le temps au coup d'envoi : son dessin et la température, rien d'autre.
+class MeteoCourte extends StatelessWidget {
+  const MeteoCourte(this.weather, {super.key});
 
   final MatchWeather weather;
 
   @override
-  Widget build(BuildContext context) {
-    final mesures = [
-      if (weather.precipitationProbability case final v?)
-        (NuitIcones.goutte, 'Pluie', '$v %'),
-      if (weather.windSpeed case final v?)
-        (NuitIcones.vent, 'Vent', '${_number(v)} km/h'),
-      if (weather.humidity case final v?)
-        (NuitIcones.humidite, 'Humidité', '$v %'),
-      if (weather.windGusts case final v?)
-        (NuitIcones.rafales, 'Rafales', '${_number(v)} km/h'),
-    ];
-    // Texte agrandi : une mesure par ligne.
-    final seule = MediaQuery.textScalerOf(context).scale(1) > 1.35 &&
-        MediaQuery.sizeOf(context).width < 500;
-    final n = seule ? 1 : 2;
-    Widget deux(List<Widget> cases) => seule
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: cases,
-          )
-        : Row(
-            spacing: 28,
-            children: [
-              for (final c in cases) Expanded(child: c),
-              if (cases.length < n) const Spacer(),
-            ],
-          );
-    return NuitBulle(
-      titre: 'Météo au coup d’envoi',
-      teinte: NuitTeinte.ciel,
-      interieur: const EdgeInsets.fromLTRB(14, 9, 14, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) => Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          deux([
-            Row(
-              spacing: 10,
-              children: [
-                Icon(
-                  _icone(weather.weatherCode),
-                  size: 42,
-                  color: NuitCouleurs.encre,
-                ),
-                if (weather.temperature case final t?)
-                  Text('${_number(t)}°C', style: NuitTexte.grand),
-              ],
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _weatherLabel(weather.weatherCode),
-                  style: NuitTexte.texte,
-                ),
-                if (weather.apparentTemperature case final t?)
-                  Text(
-                    'Ressenti ${_number(t)}°C',
-                    style: NuitTexte.texte.enGris,
-                  ),
-              ],
-            ),
-          ]),
-          const SizedBox(height: 8),
-          for (var i = 0; i < mesures.length; i += n)
-            deux([
-              for (final (icone, nom, valeur) in mesures.skip(i).take(n))
-                Container(
-                  constraints: const BoxConstraints(minHeight: 32),
-                  decoration: const BoxDecoration(
-                    border: Border(top: BorderSide(color: NuitCouleurs.trait)),
-                  ),
-                  child: Row(
-                    spacing: 7,
-                    children: [
-                      Icon(icone, size: 19, color: NuitCouleurs.gris),
-                      Expanded(child: Text(nom, style: NuitTexte.texte.enGris)),
-                      Text(valeur, style: NuitTexte.texte),
-                    ],
-                  ),
-                ),
-            ]),
+          Icon(
+            _icone(weather.weatherCode),
+            size: 42,
+            color: NuitCouleurs.encre,
+            semanticLabel: _weatherLabel(weather.weatherCode),
+          ),
+          if (weather.temperature case final t?)
+            Text('${_number(t)}°C', style: NuitTexte.grand),
         ],
-      ),
-    );
-  }
+      );
 
   /// Trois dessins dans la maquette (nuage, éclaircie, pluie). Les autres
   /// temps gardent le leur.
