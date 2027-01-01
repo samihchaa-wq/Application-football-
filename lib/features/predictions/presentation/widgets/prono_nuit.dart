@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/features/matches/data/match_details_repository.dart';
-import 'package:petit_filet/features/matches/presentation/match_encounter_route.dart';
+import 'package:petit_filet/features/matches/data/match_info_repository.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/ligne_de_rencontres.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/features/predictions/data/predictions_repository.dart';
 
@@ -371,7 +371,7 @@ class _Issue extends StatelessWidget {
   }
 }
 
-/// Les derniers matchs contre cette équipe : une case par match.
+/// Les derniers matchs contre cette équipe.
 class RencontresNuit extends StatelessWidget {
   const RencontresNuit(this.matchs, {super.key});
 
@@ -395,65 +395,17 @@ class RencontresNuit extends StatelessWidget {
                 style: NuitTexte.texte.enGris,
               ),
             )
-          : NuitGrille(
-              colonnes: 3,
-              dehors: const EdgeInsets.all(10),
-              [for (final m in l) _case(context, m)],
-            ),
-    );
-  }
-
-  Widget _case(BuildContext context, HeadToHeadMatch m) {
-    final nous = m.scoreOwn ?? 0, eux = m.scoreOpponent ?? 0;
-    final (mot, couleur) = nous > eux
-        ? ('Victoire', NuitCouleurs.gagne)
-        : nous == eux
-            ? ('Nul', NuitCouleurs.nul)
-            : ('Défaite', NuitCouleurs.perdu);
-    final route = matchEncounterRoute(
-      encounterId: m.id,
-      isHistorical: m.isHistorical,
-    );
-    final ouvre = route == null ? null : () => context.push(route);
-    final jour = nuitJourEnMots(m.date.toClub(), annee: true);
-    final s = m.ownIsHome == false ? '$eux – $nous' : '$nous – $eux';
-    return Semantics(
-      container: true,
-      button: ouvre != null,
-      label: '$jour, $s, $mot',
-      excludeSemantics: true,
-      onTap: ouvre,
-      child: NuitAppui(
-        onTap: ouvre,
-        echelle: .95,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 9),
-          decoration: BoxDecoration(
-            color: NuitCouleurs.sol,
-            borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                jour,
-                textAlign: TextAlign.center,
-                style: NuitTexte.petit.copyWith(height: 18 / 15),
-              ),
-              Text(
-                s,
-                style: NuitTexte.grand.enFort
-                    .copyWith(color: couleur, height: 29 / 24),
-              ),
-              Text(
-                mot,
-                style:
-                    NuitTexte.petit.copyWith(color: couleur, height: 18 / 15),
-              ),
-            ],
-          ),
-        ),
-      ),
+          : LigneDeRencontres([
+              for (final m in l)
+                MatchEncounter(
+                  ownScore: m.scoreOwn ?? 0,
+                  opponentScore: m.scoreOpponent ?? 0,
+                  date: m.date,
+                  id: m.id,
+                  isHistorical: m.isHistorical,
+                  ownIsHome: m.ownIsHome,
+                ),
+            ]),
     );
   }
 }

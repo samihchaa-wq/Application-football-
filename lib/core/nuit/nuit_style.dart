@@ -15,7 +15,8 @@ abstract final class NuitCouleurs {
   /// L'homme du match.
   static const or = Color(0xFFFFC83D);
 
-  /// Victoire, nul, défaite : toujours avec le mot à côté.
+  /// Victoire, nul, défaite : toujours avec le mot à côté, sauf dans les
+  /// dernières rencontres.
   static const gagne = Color(0xFF34C98A);
   static const nul = Color(0xFFFFB020);
   static const perdu = Color(0xFFFF5A6A);
