@@ -51,6 +51,8 @@ jobs:
       - name: Offline vault round trips and failure handling
         run: python3 -m unittest discover -s tool/qa -p 'test_backup_vault.py' -v
 
+      - name: Vérifier la récupération externe avec des copies fictives
+        run: python3 -m unittest discover -s tool/qa -p 'test_restore_offsite.py' -v
       - name: Offline restore drill tests (no secret, moved here from the drill workflow)
         run: python3 -m unittest discover -s tool/qa -p 'test_commercial_restore_drill.py' -v
 
