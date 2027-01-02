@@ -1,7 +1,7 @@
 name: "M09 - exercice de restauration de la sauvegarde commerciale (copie jetable isolée)"
 
-# Restaure la DERNIÈRE sauvegarde commerciale réussie (workflow Production
-# backup) dans une pile Supabase locale et jetable, à l'intérieur d'un espace
+# Restaure la dernière archive du coffre privé ou, sur sélection manuelle,
+# une archive externe identifiée par son numéro de sauvegarde dans une pile Supabase locale et jetable, à l'intérieur d'un espace
 # réseau sans aucune sortie vers Internet, puis vérifie :
 #   - les lignes de chaque table métier et Auth (identiques à la sauvegarde) ;
 #   - les octets de chaque fichier Storage (empreintes SHA-256) ;
@@ -12,7 +12,8 @@ name: "M09 - exercice de restauration de la sauvegarde commerciale (copie jetabl
 #
 # Garanties :
 #   - aucune connexion à la base commerciale : seul l'artefact chiffré est lu ;
-#   - seul secret reçu : la phrase de déchiffrement, écrite dans un fichier
+#   - accès de téléchargement limité à l'étape de la source choisie ;
+#   - phrase de déchiffrement écrite dans un fichier
 #     0600, lue par gpg à l'intérieur de l'espace isolé puis détruite ;
 #   - la pile restaurée ne peut joindre ni e-mail, ni push, ni webhook : pas de
 #     route vers l'extérieur (vérifié avant et après le démarrage) ; les tâches
@@ -22,6 +23,22 @@ name: "M09 - exercice de restauration de la sauvegarde commerciale (copie jetabl
 #   - tout est détruit à la fin du job (runner éphémère).
 on:
   workflow_dispatch:
+    inputs:
+      source:
+        description: "Source de l’exercice"
+        type: choice
+        options: [private, offsite]
+        default: private
+        required: true
+      backup_run:
+        description: "Externe uniquement — identifiant de l’exécution Production backup"
+        type: string
+      auth_version:
+        description: "Externe uniquement — version Auth au format vX.Y.Z"
+        type: string
+      storage_version:
+        description: "Externe uniquement — version Storage au format vX.Y.Z"
+        type: string
   schedule:
     # Le lundi, une heure après la sauvegarde hebdomadaire (02:23 UTC).
     - cron: '37 3 * * 1'
@@ -43,6 +60,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Vérifier la branche et la source avant tout accès
+        env:
+          SOURCE: ${{ inputs.source }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == "refs/heads/main" ]]
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            [[ "$SOURCE" == "private" || "$SOURCE" == "offsite" ]]
+          fi
       - name: Checkout commercial code only
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -58,7 +84,22 @@ jobs:
         with:
           version: 2.111.0
 
+      - name: Récupérer la copie externe chiffrée sans contacter le projet Supabase
+        if: inputs.source == 'offsite'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.OFFSITE_RESTORE_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.OFFSITE_RESTORE_SECRET }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: 'true'
+          OFFSITE_S3_ENDPOINT: ${{ secrets.OFFSITE_S3_ENDPOINT }}
+          OFFSITE_S3_BUCKET: ${{ secrets.OFFSITE_S3_BUCKET }}
+          BACKUP_RUN: ${{ inputs.backup_run }}
+          AUTH_VERSION: ${{ inputs.auth_version }}
+          STORAGE_VERSION: ${{ inputs.storage_version }}
+        run: python3 tool/qa/restore_offsite.py
+
       - name: Download latest encrypted commercial backup from private vault and check its checksum
+        if: inputs.source != 'offsite'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         shell: bash
@@ -78,6 +119,7 @@ jobs:
       # production, sinon leurs tables diffèrent et l'import échoue. Lecture des
       # seuls points publics de version, avec la clé publique de l'appli.
       - name: Read production Auth and Storage versions (public endpoints)
+        if: inputs.source != 'offsite'
         shell: bash
         run: |
           set -euo pipefail
@@ -125,10 +167,12 @@ jobs:
           printf '%s' "$BACKUP_PASSPHRASE" > "$RUNNER_TEMP/pf-pass"
 
       - name: Restore and verify inside an isolated network namespace
+        env:
+          RESTORE_SOURCE: ${{ inputs.source || 'private' }}
         shell: bash
         run: |
           set -euo pipefail
-          sudo --preserve-env=RUNNER_TEMP,PATH,GITHUB_STEP_SUMMARY,PF_BACKUP_CREATED_AT,PF_BACKUP_RUN_ID \
+          sudo --preserve-env=RUNNER_TEMP,PATH,GITHUB_STEP_SUMMARY,PF_BACKUP_CREATED_AT,PF_BACKUP_RUN_ID,RESTORE_SOURCE \
             unshare --net -- bash -euo pipefail <<'PF_RESTORE'
           umask 077
           workspace="$(pwd)"
@@ -213,7 +257,8 @@ jobs:
           lines = [
               "## Exercice de restauration : RÉUSSI",
               "",
-              f"- Sauvegarde restaurée : {os.environ['PF_BACKUP_CREATED_AT']} (âge {age_h:.1f} h)",
+              f"- Source : {os.environ['RESTORE_SOURCE']} (exécution {os.environ['PF_BACKUP_RUN_ID']})",
+              f"- Date de dépôt de la copie : {os.environ['PF_BACKUP_CREATED_AT']} (âge {age_h:.1f} h)",
               f"- Durée de reprise mesurée (déchiffrement → dernière vérification) : {(t1 - t0) / 60:.1f} min",
               f"- Tables Auth et métier comparées : {result['sql_tables_checked']}, "
               f"{result['auth_and_business_rows_checked']} lignes identiques à la sauvegarde",
