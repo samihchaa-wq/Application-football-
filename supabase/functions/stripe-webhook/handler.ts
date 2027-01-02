@@ -10,7 +10,8 @@
 //   * checkout.session.async_payment_failed : paiement différé refusé, alerte ;
 //   * charge.dispute.* : contestation de carte, alerte pour l'éditeur et
 //     suspension du club.
-// Chaque événement est tracé (stripe_log_event), réussi ou non.
+// Chaque événement accepté est tracé (stripe_log_event), réussi ou non.
+import { stripeMode } from "../_shared/stripe_mode.ts";
 import type {
   createClient,
   SupabaseClient,
@@ -123,12 +124,25 @@ export function createStripeWebhookHandler({
     } catch {
       return jsonResponse({ error: "Invalid payload" }, 400);
     }
+    if (!event || typeof event !== "object") {
+      return jsonResponse({ error: "Invalid payload" }, 400);
+    }
     const type = event.type ?? "";
     if (
       !CHECKOUT.has(type) && !CHECKOUT_FAILED.has(type) &&
       !REFUND.has(type) && !DISPUTE.has(type)
     ) {
       return jsonResponse({ received: true, ignored: true });
+    }
+
+    const stripeKey = getEnv("STRIPE_SECRET_KEY")?.trim();
+    const mode = stripeMode(supabaseUrl, stripeKey);
+    if (!mode) {
+      console.error("stripe-webhook: configuration absente ou mode incompatible");
+      return jsonResponse({ error: "Not configured" }, 503);
+    }
+    if (event.livemode !== (mode === "live")) {
+      return jsonResponse({ error: "Invalid event mode" }, 400);
     }
 
     const admin = createClient(supabaseUrl, serviceRoleKey, {
@@ -138,7 +152,7 @@ export function createStripeWebhookHandler({
     const outcome = CHECKOUT.has(type)
       ? await handleCheckout(admin, object as CheckoutSession, {
         fetch,
-        stripeKey: getEnv("STRIPE_SECRET_KEY")?.trim(),
+        stripeKey,
       })
       : CHECKOUT_FAILED.has(type)
       ? await handleCheckoutFailed(admin, object as CheckoutSession)

@@ -9,7 +9,7 @@ function assertEquals(actual: unknown, expected: unknown): void {
 }
 
 const ENV: Record<string, string> = {
-  SUPABASE_URL: "https://example.supabase.co",
+  SUPABASE_URL: "http://kong:8000",
   SUPABASE_ANON_KEY: "anon-key",
   STRIPE_SECRET_KEY: "sk_test_x",
   PUBLIC_APP_URL: "https://app.example.test/",
@@ -209,4 +209,15 @@ Deno.test("un montant sous 0,50 € est refusé avant Stripe", async () => {
   const response = await handler(request());
   assertEquals(response.status, 500);
   assertEquals(events.length, 1); // seulement l'appel à la base, rien vers Stripe
+});
+
+Deno.test("aucune préparation ni requête Stripe si la clé ne correspond pas à la base", async () => {
+  for (const env of [
+    { ...ENV, SUPABASE_URL: "https://jvxkhgdopslctpcjrhzw.supabase.co" },
+    { ...ENV, STRIPE_SECRET_KEY: "sk_live_x" },
+  ]) {
+    const { handler, events } = fixture({ env });
+    assertEquals((await handler(request())).status, 503);
+    assertEquals(events, []);
+  }
 });

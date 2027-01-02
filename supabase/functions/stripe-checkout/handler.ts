@@ -3,6 +3,7 @@
 // Le montant n'est jamais fourni par l'appli : la base le calcule et le fige
 // dans admin_prepare_card_payment(),
 // appelée avec le jeton de l'administrateur. Aucune clé de service ici.
+import { stripeMode } from "../_shared/stripe_mode.ts";
 import type { createClient } from "jsr:@supabase/supabase-js@2.95.0";
 
 export interface StripeCheckoutDependencies {
@@ -58,8 +59,8 @@ export function createStripeCheckoutHandler({
     const anonKey = getEnv("SUPABASE_ANON_KEY");
     const stripeKey = getEnv("STRIPE_SECRET_KEY")?.trim();
     const publicAppUrl = getEnv("PUBLIC_APP_URL")?.trim().replace(/\/+$/, "");
-    if (!supabaseUrl || !anonKey || !stripeKey || !publicAppUrl) {
-      console.error("stripe-checkout: configuration incomplète");
+    if (!supabaseUrl || !anonKey || !stripeKey || !stripeMode(supabaseUrl, stripeKey) || !publicAppUrl) {
+      console.error("stripe-checkout: configuration absente ou mode incompatible");
       return jsonResponse(
         { error: "Le paiement par carte n’est pas encore disponible." },
         503,
