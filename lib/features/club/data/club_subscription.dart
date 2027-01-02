@@ -47,6 +47,7 @@ class ClubSubscription {
     required this.yearlyAmountCents,
     this.suspensionOn,
     this.invoiceNeedsAddress = false,
+    this.lastPaidCheckoutId,
   });
 
   factory ClubSubscription.fromJson(Map<String, dynamic> json) {
@@ -63,6 +64,7 @@ class ClubSubscription {
       yearlyAmountCents: number(json['yearly_amount_cents']),
       suspensionOn: date(json['suspension_on']),
       invoiceNeedsAddress: json['invoice_needs_address'] == true,
+      lastPaidCheckoutId: json['last_paid_checkout_id'] as String?,
     );
   }
 
@@ -80,6 +82,12 @@ class ClubSubscription {
 
   /// Un paiement est enregistré, mais sa facture attend l'adresse du club.
   final bool invoiceNeedsAddress;
+
+  /// Référence interne du dernier paiement par carte confirmé pour ce club.
+  final String? lastPaidCheckoutId;
+
+  bool confirmsCheckout(String? id) =>
+      id != null && id.isNotEmpty && id == lastPaidCheckoutId;
 
   /// Abonnement payé qui arrive à échéance dans moins de 30 jours.
   bool renewalDueBy(DateTime now) =>

@@ -30,12 +30,11 @@ interface PreparedPayment {
   amount_cents: number;
   // Heure de création du paiement (secondes) ; absente d'une ancienne base.
   created_at_epoch?: number;
+  expires_at_epoch?: number;
 }
 
-// La page de paiement expire 32 minutes après la création du paiement. La base
-// réutilise un paiement en attente pendant 30 minutes seulement : une page
-// ouverte ne reste donc pas payable à côté d'une nouvelle (Stripe exige au
-// moins 30 minutes de validité à la création).
+// Compatibilité pendant une mise à jour. La base fixe désormais aussi
+// l'échéance transmise à Stripe et la durée de réutilisation.
 const CHECKOUT_LIFETIME_SECONDS = 32 * 60;
 
 export function createStripeCheckoutHandler({
@@ -102,6 +101,10 @@ export function createStripeCheckoutHandler({
     const createdAt = Number.isInteger(prepared.created_at_epoch)
       ? prepared.created_at_epoch!
       : Math.floor(Date.now() / 1000);
+    const expiresAt = Number.isSafeInteger(prepared.expires_at_epoch)
+      ? prepared.expires_at_epoch!
+      : createdAt + CHECKOUT_LIFETIME_SECONDS;
+    const operation = encodeURIComponent(prepared.checkout_id);
     const form = new URLSearchParams({
       mode: "payment",
       locale: "fr",
@@ -110,9 +113,9 @@ export function createStripeCheckoutHandler({
       // n'affiche jamais de dollars (frais de conversion à la charge du client).
       "allowed_payment_method_types[0]": "card",
       "adaptive_pricing[enabled]": "false",
-      expires_at: String(createdAt + CHECKOUT_LIFETIME_SECONDS),
+      expires_at: String(expiresAt),
       client_reference_id: prepared.checkout_id,
-      success_url: `${returnUrl}?paiement=merci`,
+      success_url: `${returnUrl}?paiement=merci&operation=${operation}`,
       cancel_url: `${returnUrl}?paiement=annule`,
       "line_items[0][quantity]": "1",
       "line_items[0][price_data][currency]": "eur",

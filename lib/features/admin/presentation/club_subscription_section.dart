@@ -12,11 +12,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Abonnement et espace de fichiers du club (écran Abonnement).
 class ClubSubscriptionSection extends ConsumerWidget {
-  const ClubSubscriptionSection({this.paiementRecu = false, super.key});
+  const ClubSubscriptionSection({
+    this.paiementEnAttente = false,
+    super.key,
+  });
 
-  /// La carte vient d'être débitée, l'abonnement n'est pas
-  /// encore à jour. On ne repropose pas de payer.
-  final bool paiementRecu;
+  /// Ne pas reproposer de règlement pendant la vérification du retour.
+  final bool paiementEnAttente;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,7 +32,7 @@ class ClubSubscriptionSection extends ConsumerWidget {
           ? const SizedBox.shrink()
           : _SubscriptionCard(
               subscription: value,
-              paiementRecu: paiementRecu,
+              paiementEnAttente: paiementEnAttente,
             ),
     );
   }
@@ -85,10 +87,10 @@ class ClubStorageCard extends ConsumerWidget {
 class _SubscriptionCard extends StatelessWidget {
   const _SubscriptionCard({
     required this.subscription,
-    this.paiementRecu = false,
+    this.paiementEnAttente = false,
   });
 
-  final bool paiementRecu;
+  final bool paiementEnAttente;
   final ClubSubscription subscription;
 
   /// Paiement proposé pendant l'essai, à l'échéance ou en cas d'impayé ;
@@ -146,10 +148,10 @@ class _SubscriptionCard extends StatelessWidget {
     final prix = formatEuros(subscription.yearlyAmountCents);
     final reste =
         jours <= 1 ? 'C’est le dernier jour.' : 'Encore $jours jours.';
-    final payer = _canPay && !paiementRecu;
+    final payer = _canPay && !paiementEnAttente;
     final alerte = subscription.state.needsAttention || _renewalDue;
-    final (titre, dit) = paiementRecu
-        ? ('Paiement reçu', 'L’abonnement du club s’active tout seul.')
+    final (titre, dit) = paiementEnAttente
+        ? ('Vérification en cours', 'Ne paie pas une seconde fois.')
         : switch (subscription.state) {
             ClubSubscriptionState.trial => ('Essai gratuit', reste),
             ClubSubscriptionState.trialEnding => (
@@ -182,12 +184,12 @@ class _SubscriptionCard extends StatelessWidget {
                 'Pour le reprendre, écris-nous.',
               ),
           };
-    final suite = paiementRecu ? const <(DateTime, String)>[] : _suite;
+    final suite = paiementEnAttente ? const <(DateTime, String)>[] : _suite;
     return NuitBulle(
       key: const Key('club-subscription-card'),
       titre: 'Abonnement',
-      teinte: paiementRecu
-          ? NuitTeinte.vert
+      teinte: paiementEnAttente
+          ? NuitTeinte.ardoise
           : alerte
               ? NuitTeinte.or
               : subscription.state == ClubSubscriptionState.active
@@ -246,7 +248,9 @@ class _SubscriptionCard extends StatelessWidget {
               ],
             ),
           ),
-          if (payer || subscription.state == ClubSubscriptionState.canceled)
+          if (payer ||
+              paiementEnAttente ||
+              subscription.state == ClubSubscriptionState.canceled)
             NuitLigne(
               key: const Key('support-contact-button'),
               icone: NuitIcones.mail,

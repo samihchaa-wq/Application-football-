@@ -33,6 +33,18 @@ void main() {
     expect(subscription.trialEndsAt, isNotNull);
   });
 
+  test('seul le paiement rapproché par le serveur est confirmé', () {
+    final active = ClubSubscription.fromJson({
+      'state': 'active',
+      'last_paid_checkout_id': 'achat-a',
+    });
+    expect(active.confirmsCheckout('achat-a'), isTrue);
+    expect(active.confirmsCheckout('achat-b'), isFalse);
+    expect(active.confirmsCheckout(null), isFalse);
+    expect(active.confirmsCheckout(''), isFalse);
+    expect(ClubSubscription.fromJson({}).confirmsCheckout(null), isFalse);
+  });
+
   test('un état inconnu est traité comme un essai', () {
     expect(ClubSubscriptionState.parse('nouveau'), ClubSubscriptionState.trial);
     expect(ClubSubscriptionState.active.needsAttention, isFalse);
