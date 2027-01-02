@@ -11,7 +11,7 @@ function assertEquals(actual: unknown, expected: unknown): void {
 const PAYMENT = "11111111-1111-4111-8111-111111111111";
 const REQUEST = "22222222-2222-4222-8222-222222222222";
 const ENV: Record<string, string> = {
-  SUPABASE_URL: "https://example.supabase.co",
+  SUPABASE_URL: "http://kong:8000",
   SUPABASE_ANON_KEY: "anon-key",
   STRIPE_SECRET_KEY: "sk_test_x",
 };
@@ -167,3 +167,14 @@ for (const status of ["pending", "requires_action", "failed", "canceled", "unkno
     assertEquals(result.stripe_status, status ?? null);
   });
 }
+
+Deno.test("aucune préparation ni requête Stripe si la clé ne correspond pas à la base", async () => {
+  for (const env of [
+    { ...ENV, SUPABASE_URL: "https://jvxkhgdopslctpcjrhzw.supabase.co" },
+    { ...ENV, STRIPE_SECRET_KEY: "sk_live_x" },
+  ]) {
+    const { handler, events } = fixture({ env });
+    assertEquals((await handler(request())).status, 503);
+    assertEquals(events, []);
+  }
+});

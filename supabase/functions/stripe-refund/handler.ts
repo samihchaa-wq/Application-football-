@@ -6,6 +6,7 @@
 // Stripe rembourse, puis la base enregistre le remboursement et son avoir
 // (platform_record_refund). Si cette dernière étape échoue, l'événement
 // refund.created ou refund.updated confirmé prend le relais (stripe-webhook).
+import { stripeMode } from "../_shared/stripe_mode.ts";
 import { refundState } from "../_shared/refund_status.ts";
 import type { createClient } from "jsr:@supabase/supabase-js@2.95.0";
 import {
@@ -84,8 +85,8 @@ export function createStripeRefundHandler({
     const supabaseUrl = getEnv("SUPABASE_URL");
     const anonKey = getEnv("SUPABASE_ANON_KEY");
     const stripeKey = getEnv("STRIPE_SECRET_KEY")?.trim();
-    if (!supabaseUrl || !anonKey || !stripeKey) {
-      console.error("stripe-refund: configuration incomplète");
+    if (!supabaseUrl || !anonKey || !stripeKey || !stripeMode(supabaseUrl, stripeKey)) {
+      console.error("stripe-refund: configuration absente ou mode incompatible");
       return jsonResponse(
         { error: "Le remboursement par carte n’est pas disponible." },
         503,

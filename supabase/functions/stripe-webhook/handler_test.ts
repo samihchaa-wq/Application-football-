@@ -23,6 +23,7 @@ function fixture(
         },
       }),
     ),
+  env = { url: "http://kong:8000", key: "sk_test_x" },
 ) {
   const calls: unknown[] = [];
   const handler = createStripeWebhookHandler({
@@ -46,9 +47,9 @@ function fixture(
     getEnv: (name) =>
       ({
         STRIPE_WEBHOOK_SECRET: SECRET,
-        SUPABASE_URL: "https://example.supabase.co",
+        SUPABASE_URL: env.url,
         SUPABASE_SERVICE_ROLE_KEY: "service-key",
-        STRIPE_SECRET_KEY: "sk_test_x",
+        STRIPE_SECRET_KEY: env.key,
       })[name],
     nowSeconds: () => NOW,
   });
@@ -175,7 +176,7 @@ Deno.test("un remboursement Stripe est enregistré", async () => {
   const { handler, calls } = fixture();
   const response = await handler(
     await signedRequest({
-      id: "evt_2",
+      livemode: false,      id: "evt_2",
       type: "refund.created",
       data: {
         object: {
@@ -205,7 +206,7 @@ Deno.test("confirmé plus tard, un remboursement garde le motif saisi", async ()
   const { handler, calls } = fixture();
   await handler(
     await signedRequest({
-      id: "evt_2b",
+      livemode: false,      id: "evt_2b",
       type: "refund.updated",
       data: {
         object: {
@@ -229,7 +230,7 @@ Deno.test("un remboursement échoué est ignoré", async () => {
   const { handler, calls } = fixture();
   await handler(
     await signedRequest({
-      id: "evt_3",
+      livemode: false,      id: "evt_3",
       type: "refund.updated",
       data: { object: { id: "re_2", amount: 10, payment_intent: "pi_1", status: "failed" } },
     }),
@@ -244,7 +245,7 @@ Deno.test("une contestation devient une alerte", async () => {
   const { handler, calls } = fixture();
   const response = await handler(
     await signedRequest({
-      id: "evt_4",
+      livemode: false,      id: "evt_4",
       type: "charge.dispute.created",
       data: {
         object: {
@@ -283,7 +284,7 @@ Deno.test("un paiement différé refusé laisse une alerte", async () => {
   const { handler, calls } = fixture();
   const response = await handler(
     await signedRequest({
-      id: "evt_f1",
+      livemode: false,      id: "evt_f1",
       type: "checkout.session.async_payment_failed",
       data: { object: { id: "cs_1", client_reference_id: "co_1" } },
     }),
@@ -380,7 +381,7 @@ for (const type of ["refund.created", "refund.updated"]) {
     Deno.test(`${type} ${status} : journal seulement, aucun effet sur le paiement`, async () => {
       const { handler, calls } = fixture();
       const response = await handler(await signedRequest({
-        id: "evt_wait", type,
+        livemode: false,        id: "evt_wait", type,
         data: { object: { id: "re_1", amount: 7900, payment_intent: "pi_1", status } },
       }));
       assertEquals(response.status, 200);
@@ -394,7 +395,7 @@ Deno.test("remboursement en attente puis confirmé : seul le succès déclenche 
   const { handler, calls } = fixture();
   for (const [type, status] of [["refund.created", "pending"], ["refund.updated", "succeeded"]]) {
     const response = await handler(await signedRequest({
-      id: "evt_" + status, type,
+      livemode: false,      id: "evt_" + status, type,
       data: { object: { id: "re_1", amount: 7900, payment_intent: "pi_1", status } },
     }));
     assertEquals(response.status, 200);
@@ -406,7 +407,7 @@ Deno.test("remboursement en attente puis confirmé : seul le succès déclenche 
 Deno.test("échec de la base après confirmation : demander une nouvelle livraison à Stripe", async () => {
   const { handler } = fixture({ message: "indisponible" });
   const response = await handler(await signedRequest({
-    id: "evt_retry", type: "refund.updated",
+    livemode: false,    id: "evt_retry", type: "refund.updated",
     data: { object: { id: "re_1", amount: 1200, payment_intent: "pi_1", status: "succeeded" } },
   }));
   assertEquals(response.status, 500);
@@ -415,7 +416,7 @@ Deno.test("échec de la base après confirmation : demander une nouvelle livrais
 Deno.test("refund.failed reste visible au gestionnaire sans modifier la comptabilité", async () => {
   const { handler, calls } = fixture();
   const response = await handler(await signedRequest({
-    id: "evt_failed", type: "refund.failed",
+    livemode: false,    id: "evt_failed", type: "refund.failed",
     data: { object: { id: "re_1", amount: 7900, payment_intent: "pi_1", status: "failed" } },
   }));
   assertEquals(response.status, 200);
@@ -423,4 +424,41 @@ Deno.test("refund.failed reste visible au gestionnaire sans modifier la comptabi
   const event = calls[0] as { name: string; args: { p_ok: boolean } };
   assertEquals(event.name, "stripe_log_event");
   assertEquals(event.args.p_ok, false);
+});
+
+const commercial = { url: "https://jvxkhgdopslctpcjrhzw.supabase.co", key: "sk_live_x" };
+
+Deno.test("un événement de test signé ne touche jamais la caisse commerciale", async () => {
+  const { handler, calls } = fixture(null, undefined, commercial);
+  for (const type of [
+    "checkout.session.completed", "checkout.session.async_payment_succeeded",
+    "checkout.session.async_payment_failed", "refund.created", "refund.updated",
+    "refund.failed", "charge.dispute.created", "charge.dispute.updated", "charge.dispute.closed",
+  ]) {
+    const response = await handler(await signedRequest({ ...paidEvent, type }));
+    assertEquals(response.status, 400);
+  }
+  assertEquals(calls, []);
+});
+
+Deno.test("mode absent, non booléen ou réel sur la pile de test : aucun effet", async () => {
+  const { handler, calls } = fixture();
+  for (const livemode of [undefined, null, "false", 0, true]) {
+    const response = await handler(await signedRequest({ ...paidEvent, livemode }));
+    assertEquals(response.status, 400);
+  }
+  assertEquals(calls, []);
+});
+
+Deno.test("une clé de test ne transforme pas la production en bac à sable", async () => {
+  const { handler, calls } = fixture(null, undefined, { ...commercial, key: "sk_test_x" });
+  assertEquals((await handler(await signedRequest(paidEvent))).status, 503);
+  assertEquals(calls, []);
+});
+
+Deno.test("un événement du mode attendu est traité en production simulée", async () => {
+  const { handler, calls } = fixture(null, undefined, commercial);
+  const response = await handler(await signedRequest({ ...paidEvent, livemode: true }));
+  assertEquals(response.status, 200);
+  assertEquals((calls[0] as { name: string }).name, "stripe_record_card_payment");
 });

@@ -12,16 +12,12 @@ Fonctionnement général : voir `docs/STRIPE.md`.
 
 ## Attention : ne pas tester sur la base de production
 
-Il n'existe qu'une base Supabase en ligne, celle de production. Un paiement de
-test reçu par la production y serait traité comme un vrai : paiement noté dans
-la Caisse, année ouverte pour le club, facture numérotée PF-AAAA-NNNN prise
-dans la suite légale des factures (qui doit rester continue et sans facture
-fictive). Le webhook n'écarte pas les événements de test : il les note
-seulement comme « mode test » dans `private.stripe_events`.
-
-On teste donc sur une pile Supabase locale (sur un ordinateur), jamais sur la
-production. Si un jour un projet Supabase de préproduction existe, la même
-procédure s'y applique.
+Utiliser une pile Supabase locale et un environnement de test Stripe isolé.
+La base commerciale ne doit recevoir ni données fictives ni événements de test.
+Les trois fonctions de paiement vérifient la correspondance entre l’adresse
+Supabase et le mode de la clé. Le webhook contrôle également le champ
+`livemode` de chaque événement pris en charge après vérification de sa signature.
+Un mode absent ou incompatible ne doit créer ni facture ni ligne de caisse.
 
 ## Matériel
 

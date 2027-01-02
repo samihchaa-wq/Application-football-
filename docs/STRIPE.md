@@ -52,7 +52,7 @@ lien du reçu (visibles dans la Caisse et la fiche club).
 2. Déployer les fonctions `stripe-checkout`, `stripe-webhook` et
    `stripe-refund`.
 3. Secrets des fonctions Supabase :
-   - `STRIPE_SECRET_KEY` : clé secrète Stripe (`sk_test_…` puis `sk_live_…`) ;
+   - `STRIPE_SECRET_KEY` : clé secrète Stripe (`sk_live_…` en production, `sk_test_…` uniquement sur la pile locale) ;
    - `STRIPE_WEBHOOK_SECRET` : secret du point de terminaison (`whsec_…`).
    `PUBLIC_APP_URL` existe déjà.
 4. Stripe › Développeurs › Webhooks › Ajouter un point de terminaison :
@@ -62,8 +62,18 @@ lien du reçu (visibles dans la Caisse et la fiche club).
      `checkout.session.async_payment_failed`, `refund.created`,
      `refund.updated`, `refund.failed`, `charge.dispute.created`, `charge.dispute.updated`,
      `charge.dispute.closed`.
-5. Tester en mode test (carte `4242 4242 4242 4242`), puis passer en clés live
-   (nouveau point de terminaison live, nouveau `whsec_…`).
+5. Comparer les neuf événements ci-dessus à la liste réellement activée sur
+   la destination commerciale, notamment `refund.failed` et
+   `checkout.session.async_payment_failed`. Tester séparément en local
+   avec la clé et le secret de signature de test. Vérifier deux administrateurs
+   simultanés, un seul paiement confirmé, une année, une facture, les frais
+   puis un remboursement partiel et le solde avec leurs avoirs.
+
+Le mode réel est réservé à l’adresse Supabase commerciale ci-dessus.
+Les clés de test sont réservées à la pile locale. Une configuration inconnue
+ou incompatible rend la fonction indisponible (503). Après contrôle de la
+signature, un événement géré dont le mode manque ou diffère est refusé (400)
+avant tout appel à la base. Vérifier l’état des livraisons côté Stripe.
 
 Sans `STRIPE_SECRET_KEY`, le bouton affiche « Le paiement par carte n'est pas
 encore disponible » : rien n'est cassé.
