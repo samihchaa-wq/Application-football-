@@ -288,6 +288,7 @@ Deno.serve(async (req: Request) => {
         typeof body.match_id === "string" && body.match_id.trim()
           ? body.match_id.trim()
           : null,
+        Deno.env.get("OPEN_METEO_API_KEY")?.trim(),
       );
       return Response.json(result);
     } catch (error) {

@@ -8,6 +8,7 @@ import 'package:petit_filet/features/matches/presentation/widgets/ligne_de_renco
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
 import 'package:petit_filet/features/weather/presentation/match_weather_card.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 
@@ -129,6 +130,24 @@ extension on MatchInfoTab {
                           ],
                         ),
                       ),
+              ),
+            if (meteo != null)
+              Wrap(
+                alignment: WrapAlignment.center,
+                children: [
+                  TextButton(
+                    onPressed: () => launchUrl(
+                      Uri.https('open-meteo.com', '/'),
+                    ),
+                    child: Text('Open-Meteo', style: NuitTexte.petit),
+                  ),
+                  TextButton(
+                    onPressed: () => launchUrl(
+                      Uri.https('creativecommons.org', '/licenses/by/4.0/'),
+                    ),
+                    child: Text('CC BY 4.0 · arrondi', style: NuitTexte.petit),
+                  ),
+                ],
               ),
             if (!info.isInternal)
               NuitBulle(

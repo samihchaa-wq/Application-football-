@@ -38,6 +38,7 @@ type WeatherFetch = (
 ) => Promise<Response>;
 
 type WeatherFetchOptions = {
+  apiKey?: string;
   fetcher?: WeatherFetch;
   maxAttempts?: number;
   timeoutMs?: number;
@@ -108,6 +109,7 @@ export async function fetchWeatherJson<T>(
     try {
       response = await fetcher(url, {
         signal: AbortSignal.timeout(timeoutMs),
+        redirect: "error",
       });
     } catch (error) {
       lastError = error;
@@ -174,8 +176,8 @@ export function geocodingQueries(address: string): string[] {
     }
   }
 
-  // Open-Meteo geocodes places rather than street addresses. Widen the search
-  // progressively, up to the full address.
+  // La commune suffit. Ne pas transmettre la rue en cas de réponse vide.
+  if (queries.length) return [...new Set(queries)];
   if (segments.length > 1) {
     queries.push(segments.slice(-2).join(" "));
     queries.push(segments.at(-1)!);
@@ -189,7 +191,9 @@ export async function geocodeWeatherAddress(
   address: string,
   options: WeatherFetchOptions = {},
 ): Promise<{ latitude: number; longitude: number }> {
-  let lastError: unknown;
+  if (!options.apiKey?.trim() && !options.fetcher) {
+    throw new Error("Accès météo non configuré");
+  }
   const queries = geocodingQueries(address);
 
   // Les matchs du club se jouent en France : une commune homonyme à
@@ -200,7 +204,8 @@ export async function geocodeWeatherAddress(
     if (countryCode == null && !answeredWithoutResult) break;
 
     for (const query of queries) {
-      const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
+      const url = new URL("https://customer-geocoding-api.open-meteo.com/v1/search");
+      if (options.apiKey) url.searchParams.set("apikey", options.apiKey);
       url.searchParams.set("name", query);
       url.searchParams.set("count", "5");
       url.searchParams.set("language", "fr");
@@ -224,15 +229,14 @@ export async function geocodeWeatherAddress(
         }
         answeredWithoutResult = true;
       } catch (error) {
-        // A street-level or transient geocoding failure must not prevent a city
-        // fallback from succeeding on the next query.
-        lastError = error;
+        if (error instanceof WeatherHttpError && [401, 403, 429].includes(error.status)) {
+          throw error;
+        }
       }
     }
   }
 
-  const suffix = lastError instanceof Error ? ` (${lastError.message})` : "";
-  throw new Error(`Adresse météo introuvable: ${address}${suffix}`);
+  throw new Error("Commune introuvable pour la météo");
 }
 
 function formatHour(epochSeconds: number, timezone: string): string {
@@ -274,8 +278,10 @@ async function forecastForMatch(
   longitude: number,
   kickoffAt: string,
   plannedDurationMinutes: number,
+  apiKey: string,
 ) {
-  const url = new URL("https://api.open-meteo.com/v1/forecast");
+  const url = new URL("https://customer-api.open-meteo.com/v1/forecast");
+  url.searchParams.set("apikey", apiKey);
   url.searchParams.set("latitude", latitude.toString());
   url.searchParams.set("longitude", longitude.toString());
   url.searchParams.set(
@@ -360,7 +366,11 @@ async function forecastForMatch(
 export async function refreshMatchWeather(
   supabase: SupabaseClient,
   requestedMatchId: string | null,
-): Promise<{ candidates: number; refreshed: number; failed: number }> {
+  apiKey: string | undefined,
+): Promise<{ candidates: number; refreshed: number; failed: number; disabled?: boolean }> {
+  if (!apiKey?.trim()) {
+    return { candidates: 0, refreshed: 0, failed: 0, disabled: true };
+  }
   const { data: candidatesRaw, error: candidatesError } = await supabase.rpc(
     "internal_match_weather_candidates",
     { p_match_id: requestedMatchId },
@@ -380,7 +390,7 @@ export async function refreshMatchWeather(
         longitude == null ||
         candidate.cached_geocoded_address !== candidate.resolved_address
       ) {
-        const location = await geocodeWeatherAddress(candidate.resolved_address);
+        const location = await geocodeWeatherAddress(candidate.resolved_address, { apiKey });
         latitude = location.latitude;
         longitude = location.longitude;
       }
@@ -390,6 +400,7 @@ export async function refreshMatchWeather(
         longitude,
         candidate.kickoff_at,
         candidate.planned_duration_minutes,
+        apiKey,
       );
       const now = new Date().toISOString();
       const { error: upsertError } = await supabase.from("match_weather").upsert({
@@ -418,7 +429,7 @@ export async function refreshMatchWeather(
       console.error(
         "match-weather refresh failure",
         candidate.match_id,
-        error instanceof Error ? error.message : String(error),
+        error instanceof WeatherHttpError ? error.status : "unavailable",
       );
       // Keep the previous cache untouched when geocoding or Open-Meteo fails.
     }
