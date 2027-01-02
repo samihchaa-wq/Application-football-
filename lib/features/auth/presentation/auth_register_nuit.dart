@@ -181,6 +181,7 @@ extension _InscriptionNuit on _AuthRegisterPageState {
               ),
               SizedBox(height: _cree ? 14 : 16),
               if (_cree) ...[
+                const AuthOffreClub(),
                 Text(
                   'Tu deviens l’administrateur du club et tu invites tes '
                   'joueurs.',

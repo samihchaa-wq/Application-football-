@@ -35,7 +35,12 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [clubRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          clubRepositoryProvider.overrideWithValue(repository),
+          offerTermsProvider.overrideWith(
+            (ref) async => const OfferTerms(basePriceCents: 8250, trialDays: 14),
+          ),
+        ],
         child: MaterialApp(
           theme: theme,
           builder: (context, child) => MediaQuery(
@@ -263,6 +268,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('register-invite-code')), findsNothing);
     expect(champ('Nom du club'), findsOneWidget);
+    expect(
+      find.text('14 jours gratuits, puis 82,50 € par an pour tout le club.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('un code d’invitation l’emporte sur le lien de création', (
@@ -271,6 +280,7 @@ void main() {
     await pumpPage(tester, code: 'abcd-efgh', createMode: true);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('register-invite-code')), findsOneWidget);
+    expect(find.textContaining('par an pour tout le club'), findsNothing);
   });
 
   testWidgets('créer un club demande son nom et annonce le rôle d’admin', (
