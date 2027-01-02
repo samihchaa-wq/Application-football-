@@ -27,9 +27,11 @@ class ClubSubscriptionPage extends ConsumerStatefulWidget {
   const ClubSubscriptionPage({
     super.key,
     this.paymentReturn = PaymentReturn.none,
+    this.checkoutId,
   });
 
   final PaymentReturn paymentReturn;
+  final String? checkoutId;
 
   @override
   ConsumerState<ClubSubscriptionPage> createState() =>
@@ -42,8 +44,20 @@ class _ClubSubscriptionPageState extends ConsumerState<ClubSubscriptionPage> {
   @override
   void initState() {
     super.initState();
-    // La confirmation de Stripe arrive au serveur quelques secondes après le
-    // retour : on relit l'abonnement un peu plus tard.
+    _scheduleRefresh();
+  }
+
+  @override
+  void didUpdateWidget(ClubSubscriptionPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.checkoutId != oldWidget.checkoutId ||
+        widget.paymentReturn != oldWidget.paymentReturn) {
+      _scheduleRefresh();
+    }
+  }
+
+  void _scheduleRefresh() {
+    _refresh?.cancel();
     if (widget.paymentReturn == PaymentReturn.paid) {
       _refresh = Timer(const Duration(seconds: 4), _reload);
     }
@@ -63,8 +77,12 @@ class _ClubSubscriptionPageState extends ConsumerState<ClubSubscriptionPage> {
     ref.invalidate(myClubAccessProvider);
   }
 
-  Widget _nuit({required bool upToDate}) {
+  @override
+  Widget build(BuildContext context) {
     final abonnement = ref.watch(clubSubscriptionProvider);
+    final accepte = ref.watch(clubContractProvider.select(
+      (c) => c.valueOrNull?.acceptedVersion == clubContractVersion,
+    ));
     if (abonnement.hasError && !abonnement.hasValue) {
       return NuitPage(
         titre: 'Abonnement',
@@ -85,11 +103,17 @@ class _ClubSubscriptionPageState extends ConsumerState<ClubSubscriptionPage> {
         ],
       );
     }
-    final paye = widget.paymentReturn == PaymentReturn.paid;
-    // Un contrat à accepter remonte sous l'abonnement.
-    final accepte = ref.watch(clubContractProvider.select(
-      (c) => c.valueOrNull?.acceptedVersion == clubContractVersion,
-    ));
+    // Le retour de Checkout invite à relire le serveur. Seul le rapprochement
+    // de cette opération avec le club confirme la réception du paiement.
+    final retour = widget.paymentReturn == PaymentReturn.paid;
+    final confirme = retour &&
+        abonnement.valueOrNull?.confirmsCheckout(widget.checkoutId) == true;
+    final attente = retour && !confirme;
+    final message = confirme
+        ? 'Merci\u00A0! Ton paiement est reçu.'
+        : attente
+            ? 'Paiement à vérifier. Actualise dans quelques instants.'
+            : 'Tu as quitté le paiement.';
     const contrat = ClubContractSection(partie: ClubContractPart.contrat);
     return NuitPage(
       titre: 'Abonnement',
@@ -98,41 +122,27 @@ class _ClubSubscriptionPageState extends ConsumerState<ClubSubscriptionPage> {
         if (widget.paymentReturn != PaymentReturn.none)
           NuitBulle(
             key: const Key('club-payment-return'),
-            teinte: paye ? NuitTeinte.vert : NuitTeinte.ardoise,
+            teinte: confirme ? NuitTeinte.vert : NuitTeinte.ardoise,
             child: Semantics(
               liveRegion: true,
               child: Stack(
                 children: [
                   Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      14,
-                      12,
-                      paye && !upToDate ? 66 : 14,
-                      12,
-                    ),
+                    padding: EdgeInsets.fromLTRB(14, 12, attente ? 66 : 14, 12),
                     child: Row(
                       children: [
                         Icon(
-                          paye ? NuitIcones.valide : NuitIcones.info,
+                          confirme ? NuitIcones.valide : NuitIcones.info,
                           size: 26,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Text(
-                            !paye
-                                ? 'Paiement annulé\u00A0: rien n’a été débité.'
-                                : upToDate
-                                    ? 'Merci\u00A0! Ton paiement est reçu.'
-                                    : 'Merci\u00A0! Paiement reçu. '
-                                        'L’abonnement se met à jour dans '
-                                        'quelques instants.',
-                            style: NuitTexte.texte,
-                          ),
+                          child: Text(message, style: NuitTexte.texte),
                         ),
                       ],
                     ),
                   ),
-                  if (paye && !upToDate)
+                  if (attente)
                     Positioned(
                       top: 0,
                       right: 8,
@@ -149,7 +159,7 @@ class _ClubSubscriptionPageState extends ConsumerState<ClubSubscriptionPage> {
               ),
             ),
           ),
-        ClubSubscriptionSection(paiementRecu: paye && !upToDate),
+        ClubSubscriptionSection(paiementEnAttente: attente),
         if (!accepte) contrat,
         const ClubInvoicesList(),
         if (accepte) contrat,
@@ -157,14 +167,5 @@ class _ClubSubscriptionPageState extends ConsumerState<ClubSubscriptionPage> {
         const ClubContractSection(partie: ClubContractPart.donnees),
       ],
     );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // L'abonnement déjà à jour, « dans quelques instants » serait faux.
-    final upToDate = ref.watch(clubSubscriptionProvider.select(
-      (state) => state.valueOrNull?.state == ClubSubscriptionState.active,
-    ));
-    return _nuit(upToDate: upToDate);
   }
 }

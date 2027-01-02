@@ -88,7 +88,7 @@ void main() {
     expect(find.text('Un rappel par e-mail.'), findsOneWidget);
   });
 
-  testWidgets('retour de Stripe : le message de remerciement s’affiche', (
+  testWidgets('un ancien retour sans référence reste à vérifier', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -106,25 +106,33 @@ void main() {
     );
     await tester.pump();
     expect(find.byKey(const Key('club-payment-return')), findsOneWidget);
-    expect(find.textContaining('Paiement reçu'), findsOneWidget);
+    expect(find.textContaining('Paiement à vérifier'), findsOneWidget);
+    expect(find.textContaining('paiement est reçu'), findsNothing);
     await tester.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('abonnement déjà à jour : on ne fait plus attendre', (
+  testWidgets('un abonnement actif attend la bonne opération', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var reference = 'autre';
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           clubSubscriptionProvider.overrideWith(
-            (ref) async => const ClubSubscription(
+            (ref) async => ClubSubscription(
               state: ClubSubscriptionState.active,
               trialEndsAt: null,
               trialDaysLeft: 0,
-              currentPeriodEnd: null,
+              currentPeriodEnd: reference == 'achat'
+                  ? DateTime.utc(2099)
+                  : DateTime.utc(2020),
               billablePlayers: 24,
               basePriceCents: 7900,
               yearlyAmountCents: 7900,
+              lastPaidCheckoutId: reference,
             ),
           ),
           clubInvoicesProvider.overrideWith((ref) async => const []),
@@ -132,14 +140,22 @@ void main() {
           clubStorageUsageProvider.overrideWith((ref) async => null),
         ],
         child: const MaterialApp(
-          home: ClubSubscriptionPage(paymentReturn: PaymentReturn.paid),
+          home: ClubSubscriptionPage(
+            paymentReturn: PaymentReturn.paid,
+            checkoutId: 'achat',
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('Ton paiement est reçu.'), findsOneWidget);
-    expect(find.textContaining('quelques instants'), findsNothing);
+    expect(find.textContaining('paiement est reçu'), findsNothing);
+    expect(find.textContaining('Paiement à vérifier'), findsOneWidget);
+    expect(find.byKey(const Key('club-pay-by-card')), findsNothing);
+    reference = 'achat';
     await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Ton paiement est reçu.'), findsOneWidget);
+    expect(find.textContaining('Paiement à vérifier'), findsNothing);
   });
 
   test('lit le retour de la page de paiement', () {
