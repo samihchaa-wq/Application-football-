@@ -27,6 +27,10 @@ extension _InscriptionNuit on _AuthRegisterPageState {
 
   /// Le message part dès qu'on corrige.
   void _corrige(_Champ champ) {
+    if (champ == _Champ.club || champ == _Champ.code ||
+        champ == _Champ.prenom || champ == _Champ.nom || champ == _Champ.email) {
+      _resetAgreements();
+    }
     if (_fautes.containsKey(champ)) {
       _redessine(() => _fautes = {..._fautes}..remove(champ));
     }
@@ -175,6 +179,7 @@ extension _InscriptionNuit on _AuthRegisterPageState {
                 ],
                 valeur: _mode,
                 onChange: (m) => _redessine(() {
+                  if (_mode != m) _resetAgreements();
                   _mode = m;
                   _fautes = const {};
                 }),
