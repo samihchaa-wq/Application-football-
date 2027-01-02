@@ -49,6 +49,7 @@ import 'package:petit_filet/features/matches/presentation/matches_page.dart';
 import 'package:petit_filet/features/matches/presentation/upcoming_match_prediction_page.dart';
 import 'package:petit_filet/features/more/presentation/more_page.dart';
 import 'package:petit_filet/features/notifications/presentation/notifications_page.dart';
+import 'package:petit_filet/features/avatar/domain/avatar.dart';
 import 'package:petit_filet/features/players/presentation/player_card_link.dart';
 import 'package:petit_filet/features/players/data/player_stat_ranking.dart';
 import 'package:petit_filet/features/players/presentation/player_card_page.dart';
@@ -531,6 +532,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       return PlayerCardPage(
                         key: ValueKey(playerKey),
                         playerKey: playerKey,
+                        avatarPelouse: state.extra is Map
+                            ? Avatar.fromJson(state.extra)
+                            : null,
                       );
                     },
                     routes: [

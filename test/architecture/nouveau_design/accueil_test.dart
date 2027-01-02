@@ -27,7 +27,7 @@ class _Fiches implements PlayerCardRepository {
   @override
   Future<PlayerCardKey?> keyForSeasonPlayer(String seasonPlayerId) async {
     demandes.add(seasonPlayerId);
-    return null;
+    return (profileId: 'p1', fullName: 'Karim', isGoalkeeper: false);
   }
 
   @override
@@ -65,10 +65,22 @@ void main() {
       (t) async {
     final fiches = _Fiches();
     telephone(t, 845);
+    final routeur = GoRouter(
+      routes: [
+        GoRoute(
+            path: '/', builder: (_, __) => const Scaffold(body: HomePage())),
+        GoRoute(
+          path: '/stats/joueur',
+          builder: (_, state) =>
+              Text('Fiche ${state.uri.queryParameters['nom']}'),
+        ),
+      ],
+    );
+    addTearDown(routeur.dispose);
     await t.pumpWidget(
       appli(
-        const HomePage(),
-        onglet: 0,
+        const SizedBox(),
+        routeur: routeur,
         reglages: [
           ...reglagesAccueil(
             ListeDesMatchs([unMatch('m', _heure * 48, 'AS Montcornu')]),
@@ -100,10 +112,12 @@ void main() {
     expect(noms, hasLength(1), reason: 'le prénom, tout de suite');
     expect(fiches.demandes, isEmpty);
 
-    await t.tapAt(la);
+    await t.tapAt(la + const Offset(45, 0));
     await t.pump();
     expect(fiches.demandes, ['sp-Karim']);
     expect(noms, hasLength(1));
+    await attends(t);
+    expect(find.text('Fiche Karim'), findsOneWidget);
   });
 
   testWidgets('Le cercle part de la fin du dernier match', (t) async {

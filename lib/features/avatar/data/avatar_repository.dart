@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/core/logging/app_logger.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/avatar/domain/avatar.dart';
@@ -66,7 +67,13 @@ final monAvatarProvider = FutureProvider.autoDispose<Avatar>((ref) async {
 final avatarDuJoueurProvider =
     FutureProvider.autoDispose.family<Avatar, String?>((ref, profileId) async {
   if (profileId == null) return Avatar.base;
-  return ref.watch(avatarRepositoryProvider).dUnMembre(profileId);
+  final depot = ref.watch(avatarRepositoryProvider);
+  try {
+    return await depot.dUnMembre(profileId);
+  } catch (error, trace) {
+    AppLogger.error('avatar.fiche', error, trace);
+    rethrow;
+  }
 });
 
 final monNiveauProvider = FutureProvider.autoDispose<int>((ref) async {
