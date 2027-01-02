@@ -289,9 +289,8 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
     ]) {
       final joueurs = match[champ];
       if (joueurs is! List || joueurs.isEmpty) continue;
-      final noms = joueurs.map((j) => champ == 'scorers'
-          ? "${j['name']} (${j['goals']})"
-          : "${j['name']}");
+      final noms = joueurs.map((j) =>
+          champ == 'scorers' ? "${j['name']} (${j['goals']})" : "${j['name']}");
       lignes.add('$titre · ${noms.join(', ')}');
     }
     return lignes.join('\n');
