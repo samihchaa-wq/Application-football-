@@ -52,6 +52,21 @@ class AppPreferences {
   }
 }
 
+/// Un seul réglage par requête. La base conserve les valeurs des champs
+/// reçus à null, même si une autre cloche vient de changer.
+enum NotificationChoice {
+  prediction,
+  vote,
+  composition;
+
+  Map<String, bool?> params(bool enabled) => {
+        'p_notify_prediction': this == prediction ? enabled : null,
+        'p_notify_motm_vote': this == vote ? enabled : null,
+        'p_notify_convocation': null,
+        'p_notify_composition': this == composition ? enabled : null,
+      };
+}
+
 class PreferencesRepository {
   PreferencesRepository(this._client);
 
@@ -75,15 +90,10 @@ class PreferencesRepository {
     );
   }
 
-  Future<void> update(AppPreferences preferences) async {
+  Future<void> update(NotificationChoice choice, bool enabled) async {
     final result = await _client.rpc(
       'update_my_notification_preferences',
-      params: {
-        'p_notify_prediction': preferences.predictionNotifications,
-        'p_notify_motm_vote': preferences.motmVoteNotifications,
-        'p_notify_convocation': preferences.convocationNotifications,
-        'p_notify_composition': preferences.compositionNotifications,
-      },
+      params: choice.params(enabled),
     );
     if (result != true) {
       throw StateError('Les préférences n’ont pas pu être enregistrées.');
