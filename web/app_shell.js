@@ -565,13 +565,20 @@
         const registration = await navigator.serviceWorker.getRegistration();
         if (!registration) return;
         const key = new URL('asg-push-receipts', registration.scope).href;
-        const stored = await cache.match(key);
-        if (!stored) return;
-        const parsed = JSON.parse(await stored.text());
-        const left = (Array.isArray(parsed) ? parsed : []).filter(function (r) {
-          return !done.has(r.tag + '|' + r.at);
-        });
-        await cache.put(key, new Response(JSON.stringify(left)));
+        const removeSent = async function () {
+          const stored = await cache.match(key);
+          if (!stored) return;
+          const parsed = JSON.parse(await stored.text());
+          const left = (Array.isArray(parsed) ? parsed : []).filter(function (r) {
+            return !done.has(r.tag + '|' + r.at);
+          });
+          await cache.put(key, new Response(JSON.stringify(left)));
+        };
+        if (navigator.locks) {
+          await navigator.locks.request('as-grinta-push-receipts', removeSent);
+        } else {
+          await removeSent();
+        }
       } catch (_) {}
     },
     // Pastille de l'icône : le nombre de notifications non lues, le même que
@@ -599,7 +606,7 @@
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', function (event) {
       if (event.data && event.data.type === 'ASG_UNSAVED_CHANGES') {
-        event.ports[0].postMessage(hasUnsavedChanges());
+        event.ports[0].postMessage(userIsBusy());
         return;
       }
       if (!event.data || event.data.type !== 'ASG_PUSH_RECEIVED') return;

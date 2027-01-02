@@ -21,6 +21,7 @@ const sandbox = {
   URLSearchParams,
   Promise,
   setTimeout,
+  clearTimeout,
   MessageChannel,
   console,
   caches: { open: async () => ({}), keys: async () => [] },
@@ -111,8 +112,7 @@ async function click(url) {
   deployed = 'newer';
   await click('matches/m1/lineup?section=composition');
   const outdated = calls.splice(0);
-  // Une saisie en cours : la page s'ouvre (l'application pose la question),
-  // mais rien n'est rechargé.
+  // Saisie en cours : aucun changement de page.
   unsaved = true;
   await click('matches/m1/vote');
   const typing = calls.splice(0);
@@ -170,11 +170,11 @@ void main() {
         ['openWindow', '$home#/matches/m1/lineup?section=effectif'],
       ]);
       expect(output['outdated'], [
+        ['focus'],
         [
           'navigate',
           '$home#/matches/m1/lineup?section=composition&from=notification',
         ],
-        ['focus'],
         [
           'navigate',
           '$home?_asg_release=newer'
@@ -182,15 +182,14 @@ void main() {
         ],
       ]);
       expect(output['typing'], [
-        ['navigate', '$home#/matches/m1/vote'],
         ['focus'],
       ]);
       expect(output['upToDate'], [
-        ['navigate', '$home#/matches/m1/vote'],
         ['focus'],
+        ['navigate', '$home#/matches/m1/vote'],
       ]);
+      // Une fenêtre sans réponse garde également sa page.
       expect(output['withWindow'], [
-        ['navigate', '$home#/admin/administration'],
         ['focus'],
       ]);
     },
