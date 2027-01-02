@@ -304,17 +304,23 @@ void main() {
     );
     await photo(t, 'importer');
 
-    await t.tap(find.text('Choisir le fichier'));
+    await touche(t, find.text('Choisir le fichier'));
     await attends(t);
     expect(
-      find.textContaining('Ce fichier n’a pas la bonne forme.'),
+      find.textContaining('Le fichier JSON est illisible.'),
       findsOneWidget,
     );
     await photo(t, 'importer-faux');
     contenu = _fichier(42);
     await touche(t, find.text('Choisir le fichier'));
     await photo(t, 'importer-lu');
-    expect(find.textContaining('Et 22 autres.'), findsOneWidget);
+    expect(find.text('Page 1 sur 3'), findsOneWidget);
+    await touche(t, find.byTooltip('Matchs suivants'));
+    await touche(t, find.byTooltip('Matchs suivants'));
+    expect(find.text('Page 3 sur 3'), findsOneWidget);
+    expect(depot.importes, 0);
+    await touche(t, find.byTooltip('Matchs précédents'));
+    expect(find.text('Page 2 sur 3'), findsOneWidget);
     await t.tap(find.text('Importer 42 matchs'));
     await attends(t);
     expect(depot.importes, 42);

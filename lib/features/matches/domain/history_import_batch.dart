@@ -120,7 +120,7 @@ class HistoryImportBatch {
         throw FormatException('Match $number : plus de buteurs que de buts.');
       }
       final identity = '$date|${nameKey(opponent)}';
-      final signature = '$scored|$conceded|$home|$kind';
+      final signature = jsonEncode({...clean}..remove('opponent'));
       if (seen.containsKey(identity) && seen[identity] != signature) {
         throw FormatException('Match $number : doublon contradictoire.');
       }

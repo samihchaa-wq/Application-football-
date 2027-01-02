@@ -30,6 +30,8 @@ class HistoryImportPage extends ConsumerStatefulWidget {
 class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
   HistoryEntryContext? _entry;
   HistoryImportBatch? _batch;
+  static const _taille = 20;
+  int _debut = 0;
   String? _error;
   bool _loading = true;
   bool _importing = false;
@@ -72,6 +74,7 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
       );
       setState(() {
         _batch = parsed;
+        _debut = 0;
         _error = null;
         _result = null;
       });
@@ -80,11 +83,8 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
       setState(() {
         _batch = null;
         _error = error is FormatException
-            ? 'Ce fichier n’a pas la bonne forme. Redemande-le à ton IA avec '
-                'le message copié.'
-            : error is FormatException
-                ? error.message
-                : humanizeError(error);
+            ? frenchDates(error.message)
+            : humanizeError(error);
       });
     }
   }
@@ -172,8 +172,9 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          'Copie ce message, colle-le dans une IA avec tes '
-                          'anciens matchs. Elle te rend un fichier.',
+                          'Avant de solliciter une IA, retire les coordonnées '
+                          'et remplace les noms par des codes. Rétablis les '
+                          'noms dans le fichier sur ton appareil.',
                           style: NuitTexte.texte,
                         ),
                         const SizedBox(height: 10),
@@ -193,8 +194,8 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          '400 matchs au plus. Rien n’est envoyé avant ta '
-                          'confirmation.',
+                          '400 matchs au plus. Petit Filet reçoit le fichier '
+                          'uniquement après ta confirmation.',
                           style: NuitTexte.texte,
                         ),
                         if (_error != null)
@@ -228,19 +229,43 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (batch.count > _taille)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Matchs précédents',
+                                  onPressed: _debut == 0 ? null : _precedents,
+                                  icon: const Icon(Icons.chevron_left),
+                                ),
+                                Flexible(
+                                  child: Text(
+                                    'Page ${_debut ~/ _taille + 1} sur '
+                                    '${(batch.count / _taille).ceil()}',
+                                    style: NuitTexte.texte,
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Matchs suivants',
+                                  onPressed: _debut + _taille >= batch.count
+                                      ? null
+                                      : _suivants,
+                                  icon: const Icon(Icons.chevron_right),
+                                ),
+                              ],
+                            ),
                           NuitLignes([
-                            for (final m in batch.matches.take(20))
+                            for (final m
+                                in batch.matches.skip(_debut).take(_taille))
                               NuitLigne(
                                 nom: '${m['opponent']}',
-                                dit: _jour('${m['date']}'),
+                                dit: _details(m),
                                 etat:
                                     '${m['score_for']} à ${m['score_against']}',
                               ),
                           ]),
-                          NuitPrecision(
-                            '${batch.count > 20 ? 'Et ${batch.count - 20} '
-                                '${AppFormats.plural(batch.count - 20, 'autre')}. ' : ''}'
-                            'Les matchs déjà présents seront ignorés.',
+                          const NuitPrecision(
+                            'Les matchs déjà présents ne seront pas remplacés.',
                             haut: 10,
                           ),
                         ],
@@ -248,6 +273,27 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
                     ),
                 ],
     );
+  }
+
+  void _precedents() => setState(() => _debut -= _taille);
+  void _suivants() => setState(() => _debut += _taille);
+
+  static String _details(Map<String, dynamic> match) {
+    final lignes = [_jour('${match['date']}')];
+    for (final (champ, titre) in const [
+      ('present', 'Présents'),
+      ('starters', 'Titulaires'),
+      ('bench', 'Banc'),
+      ('scorers', 'Buteurs'),
+      ('motm', 'Homme du match'),
+    ]) {
+      final joueurs = match[champ];
+      if (joueurs is! List || joueurs.isEmpty) continue;
+      final noms = joueurs.map((j) =>
+          champ == 'scorers' ? "${j['name']} (${j['goals']})" : "${j['name']}");
+      lignes.add('$titre · ${noms.join(', ')}');
+    }
+    return lignes.join('\n');
   }
 
   static String _jour(String iso) {
@@ -264,6 +310,7 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
 const _prompt = '''
 Convertis les anciens matchs de mon équipe [NOM] en fichier JSON UTF-8
 compatible avec Petit Filet. N'invente aucune information.
+Conserve les codes de joueurs tels quels, sans chercher leur identité.
 Exclus uniquement les matchs sans date, adversaire ou score exact.
 Pour toute autre information inconnue, OMETS la propriété.
 Réponds uniquement avec un JSON valide :
@@ -274,8 +321,8 @@ Chaque match possède obligatoirement :
 Ajoute "is_home":true/false et "match_type":"championnat"/"amical"
 uniquement s’ils sont connus avec certitude.
 Le score est toujours présenté du point de vue de MON ÉQUIPE.
-Si connus, ajoute "time":"HH:MM", "address", "present":[{"name":"Prénom Nom"}],
-"scorers":[{"name":"Prénom Nom","goals":1}], "motm":[{"name":"Prénom Nom"}],
+Si connus, ajoute "time":"HH:MM", "address", "present":[{"name":"J01"}],
+"scorers":[{"name":"J01","goals":1}], "motm":[{"name":"J01"}],
 "formation", "starters" et "bench". N'invente pas de joueurs ni de composition.
 Classe chronologiquement, conserve l'orthographe des noms, signale séparément
 les matchs exclus et ambiguïtés. N'inclus aucun mot de passe, e-mail,

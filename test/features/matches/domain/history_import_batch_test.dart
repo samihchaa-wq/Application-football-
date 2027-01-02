@@ -88,6 +88,17 @@ void main() {
     );
   });
 
+  test('un changement de buteur à score égal est signalé', () {
+    Map<String, dynamic> but(String nom) => match()
+      ..['scorers'] = [
+        {'name': nom, 'goals': 1},
+      ];
+    expect(
+      () => HistoryImportBatch.parse(document([but('A'), but('B')]), cutoff),
+      throwsFormatException,
+    );
+  });
+
   test('filtre les ID de joueur injectés dans un export IA', () {
     final row = match();
     row['present'] = [
