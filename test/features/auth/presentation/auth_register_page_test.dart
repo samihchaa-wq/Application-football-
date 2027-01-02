@@ -38,7 +38,8 @@ void main() {
         overrides: [
           clubRepositoryProvider.overrideWithValue(repository),
           offerTermsProvider.overrideWith(
-            (ref) async => const OfferTerms(basePriceCents: 8250, trialDays: 14),
+            (ref) async =>
+                const OfferTerms(basePriceCents: 8250, trialDays: 14),
           ),
         ],
         child: MaterialApp(
