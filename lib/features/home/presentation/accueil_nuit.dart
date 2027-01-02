@@ -325,7 +325,7 @@ class _Prochain extends ConsumerWidget {
     final ferme = match.predictionsClosedAt;
     final pronoOuvert = !match.isInternal &&
         ref.watch(clubModuleEnabledProvider(ClubModule.predictions)) &&
-        maintenant.isBefore(match.kickoffAt) &&
+        !isMatchPredictionClosed(match.kickoffAt, now: maintenant) &&
         (ferme == null || ferme.isAfter(maintenant)) &&
         !maintenant.isBefore(
           matchEffectiveFeaturesOpenAt(
