@@ -56,3 +56,29 @@ Deno.test("un lot en panne ne prive pas les autres", async () => {
   const rows = await subscriptionsOf(serverWith([ids[120]]), ids);
   assertEquals(rows.length, 150);
 });
+
+Deno.test("seul le lot indisponible est relu, sans doublon", async () => {
+  const ids = profiles(250);
+  const reads: string[] = [];
+  const client = createClient("http://localhost", "cle", {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input) => {
+        const filter = new URL(String(input)).searchParams.get("profile_id")!;
+        const batch = filter.slice(4, -1).split(",");
+        reads.push(batch[0]);
+        if (reads.length === 2) {
+          return Promise.resolve(new Response("panne", { status: 503 }));
+        }
+        return Promise.resolve(Response.json(batch.map((profile_id) => ({
+          profile_id, endpoint: "https://push.example/" + profile_id,
+          p256dh: "p", auth: "a",
+        }))));
+      },
+    },
+  });
+  const result = await subscriptionsOf(client, [...ids, ids[0]]);
+  assertEquals(reads.join(), [ids[0], ids[100], ids[100], ids[200]].join());
+  assertEquals(result.length, 250);
+  assertEquals(new Set(result.map((row) => row.profile_id)).size, 250);
+});

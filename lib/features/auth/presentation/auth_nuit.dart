@@ -1,7 +1,30 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/features/legal/data/offer_terms_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/security/password_policy.dart';
+
+/// Même offre que celle des conditions d’abonnement.
+class AuthOffreClub extends ConsumerWidget {
+  const AuthOffreClub({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final offre = ref.watch(offerTermsProvider).valueOrNull;
+    if (offre == null) return const SizedBox.shrink();
+    final prix = offre.apply('{prix} par an pour tout le club.');
+    final jours = offre.trialDays;
+    final essai = jours == 1 ? '1 jour gratuit' : '$jours jours gratuits';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        jours > 0 ? '$essai, puis $prix' : prix,
+        style: NuitTexte.texte,
+      ),
+    );
+  }
+}
 
 /// Le logo, seul. Sans [hauteur], il prend la place libre.
 class AuthLogo extends StatelessWidget {
@@ -51,16 +74,17 @@ class AuthAccueil extends StatelessWidget {
                         // Le logo se place au milieu de ce qui reste.
                         const SizedBox.shrink(),
                         Padding(
-                          padding: const EdgeInsets.symmetric(
+                          padding: EdgeInsets.symmetric(
                             horizontal: 24,
-                            vertical: 22,
+                            vertical: c.maxHeight < 640 ? 6 : 22,
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               AuthLogo(
-                                hauteur:
-                                    (c.maxHeight * .28).clamp(110.0, 230.0),
+                                hauteur: c.maxHeight < 640
+                                    ? (c.maxHeight * .12).clamp(36.0, 76.0)
+                                    : (c.maxHeight * .28).clamp(110.0, 230.0),
                               ),
                               if (phrase != null) ...[
                                 const SizedBox(height: 14),
