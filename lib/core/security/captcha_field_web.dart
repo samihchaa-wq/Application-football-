@@ -61,36 +61,44 @@ class CaptchaField extends StatefulWidget {
 }
 
 class _CaptchaFieldState extends State<CaptchaField> {
-  // Le conteneur vit directement dans la page (pas dans une vue Flutter) :
-  // Flutter ne monte pas une vue de hauteur 0, et Cloudflare ne produit
-  // aucun jeton dans un élément détaché de la page.
-  late final web.HTMLDivElement _container = web.HTMLDivElement();
   JSAny? _widgetId;
+  bool _interactive = false;
   bool _failed = false;
-
-  static const _hiddenStyle =
-      'position:fixed;left:-9999px;top:0;width:0;height:0;overflow:hidden';
-  static const _visibleStyle =
-      'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);'
-      'z-index:2147483647';
 
   @override
   void initState() {
     super.initState();
-    _container.setAttribute('style', _hiddenStyle);
-    web.document.body!.append(_container);
     widget.controller.attach(_reset);
-    unawaited(_render());
   }
 
-  Future<void> _render() async {
+  void _showChallenge(bool visible) {
+    if (!mounted || _interactive == visible) return;
+    setState(() => _interactive = visible);
+    if (!visible) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _interactive) {
+        unawaited(Scrollable.ensureVisible(context, alignment: .5));
+      }
+    });
+  }
+
+  Future<void> _render(web.HTMLDivElement container) async {
     try {
       await _loadScript();
+      // Flutter crée la vue avant de l’attacher. Turnstile exige un élément
+      // déjà présent dans le document lors de l’appel à render.
+      for (var i = 0; mounted && !container.isConnected && i < 120; i++) {
+        await WidgetsBinding.instance.endOfFrame;
+      }
+      if (!mounted) return;
+      if (!container.isConnected) throw StateError('Vue absente');
+      _start(container);
     } catch (_) {
       if (mounted) setState(() => _failed = true);
-      return;
     }
-    if (!mounted) return;
+  }
+
+  void _start(web.HTMLDivElement container) {
     final turnstile = globalContext['turnstile'] as JSObject;
     final options = JSObject()
       ..['sitekey'] = widget.siteKey.toJS
@@ -99,7 +107,10 @@ class _CaptchaFieldState extends State<CaptchaField> {
       ..['appearance'] = 'interaction-only'.toJS
       ..['language'] = 'fr'.toJS
       ..['callback'] = ((JSString token) {
-        if (mounted) widget.onToken(token.toDart);
+        if (!mounted) return;
+        _showChallenge(false);
+        if (_failed) setState(() => _failed = false);
+        widget.onToken(token.toDart);
       }).toJS
       ..['expired-callback'] = (() {
         if (mounted) widget.onToken(null);
@@ -112,14 +123,14 @@ class _CaptchaFieldState extends State<CaptchaField> {
         setState(() => _failed = true);
       }).toJS
       ..['before-interactive-callback'] = (() {
-        _container.setAttribute('style', _visibleStyle);
+        _showChallenge(true);
       }).toJS
       ..['after-interactive-callback'] = (() {
-        _container.setAttribute('style', _hiddenStyle);
+        _showChallenge(false);
       }).toJS;
     _widgetId = turnstile.callMethod<JSAny?>(
       'render'.toJS,
-      _container,
+      container,
       options,
     );
   }
@@ -137,7 +148,6 @@ class _CaptchaFieldState extends State<CaptchaField> {
   @override
   void dispose() {
     widget.controller.attach(null);
-    _container.remove();
     final id = _widgetId;
     if (id != null && globalContext.has('turnstile')) {
       (globalContext['turnstile'] as JSObject).callMethod<JSAny?>(
@@ -150,17 +160,32 @@ class _CaptchaFieldState extends State<CaptchaField> {
 
   @override
   Widget build(BuildContext context) {
-    if (_failed) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 10),
-        child: Text(
-          'La vérification anti-robot n’a pas pu se terminer. Désactive ton '
-          'bloqueur de publicités pour cette page, puis recharge-la.',
+    // Garder le même élément, même avant le défi. Une hauteur nulle
+    // empêcherait Flutter de monter la vue et donc de recevoir le jeton.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 150,
+          height: _interactive ? 140 : 1,
+          child: HtmlElementView.fromTagName(
+            tagName: 'div',
+            onElementCreated: (element) {
+              final div = element as web.HTMLDivElement;
+              div.style.overflow = 'hidden';
+              unawaited(_render(div));
+            },
+          ),
         ),
-      );
-    }
-    // Invisible tant que le navigateur n'a rien à demander ; si une action
-    // est demandée, la case s'affiche en bas de l'écran.
-    return const SizedBox.shrink();
+        if (_failed)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+            child: Text(
+              'La vérification anti-robot n’a pas pu se terminer. '
+              'Vérifie ta connexion et recharge la page.',
+            ),
+          ),
+      ],
+    );
   }
 }

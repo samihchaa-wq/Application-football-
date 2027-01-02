@@ -57,6 +57,18 @@ select gen_random_uuid(), '7e230000-0000-0000-0000-000000000001',
 select is(pg_temp.a_bouge(), array[true, true, false],
   'les cotes suivent les résultats tant que les pronostics sont ouverts');
 
+-- Une cote ancienne sur un match lointain est corrigée par le calcul courant.
+select pg_temp.match_a(4, now() + interval '21 days');
+update public.match_odds set odds_victoire_adverse = 23.40
+where match_id = '7e240000-0000-0000-0000-000000000004';
+select ok((select now() < private.match_predictions_open_at(id, kickoff_at)
+  from public.matches where id = '7e240000-0000-0000-0000-000000000004'),
+  'un match à trois semaines est encore hors de la fenêtre de saisie');
+select public.upsert_match_odds_v4('7e240000-0000-0000-0000-000000000004');
+select ok((select greatest(odds_victoire_as_grinta, odds_nul, odds_victoire_adverse) <= 11.20
+  from public.match_odds where match_id = '7e240000-0000-0000-0000-000000000004'),
+  'la formule courante borne de nouveau la cote extrême');
+
 -- Pronostics fermés 30 minutes avant : le match 2 est maintenant figé, même
 -- quand le club coupe ses cotes.
 insert into private.club_rules(key, value) values ('prediction_close_minutes', 30);

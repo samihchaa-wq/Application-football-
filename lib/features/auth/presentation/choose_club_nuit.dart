@@ -146,6 +146,7 @@ extension _ChoixNuit on _ChooseClubPageState {
                 }),
               ),
               const SizedBox(height: 16),
+              if (_cree) const AuthOffreClub(),
               if (_cree)
                 NuitChamp(
                   champKey: const Key('choose-club-name'),
