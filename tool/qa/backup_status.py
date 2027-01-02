@@ -4,12 +4,18 @@ from pathlib import Path
 
 
 def report(event, private, vault, offsite):
+    external = {
+        "verified": "relue",
+        "unconfigured": "non vérifiée (stockage externe non configuré)",
+        "failure": "non vérifiée (échec de la copie ou du contrôle externe)",
+        "skipped": "non vérifiée (étape ignorée)",
+    }.get(offsite, "non vérifiée")
     lines = [
         "## Sauvegarde",
         "",
         "- Archive du projet " + ("relue" if private == "success" else "non vérifiée"),
         "- Export du coffre " + ("relu" if vault == "success" else "non vérifié"),
-        "- Copie indépendante " + ("relue" if offsite == "verified" else "non vérifiée"),
+        "- Copie indépendante " + external,
         "",
         "La restauration doit être testée séparément.",
     ]

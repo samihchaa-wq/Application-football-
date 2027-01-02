@@ -8,7 +8,7 @@ name: Production backup
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 2 * * 1'
+    - cron: '23 2 * * *'
 
 permissions:
   contents: read
@@ -223,6 +223,7 @@ jobs:
           if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] \
              || [ -z "$OFFSITE_S3_ENDPOINT" ] || [ -z "$OFFSITE_S3_BUCKET" ]; then
             echo "::warning::Stockage externe non configuré (secrets OFFSITE_S3_*) : aucune copie externe effectuée."
+            echo 'result=unconfigured' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "::add-mask::$OFFSITE_S3_ENDPOINT"
@@ -262,5 +263,5 @@ jobs:
         env:
           PRIVATE_RESULT: ${{ steps.private_upload.outcome }}
           VAULT_RESULT: ${{ steps.vault_export.outcome }}
-          OFFSITE_RESULT: ${{ steps.offsite.outputs.result }}
+          OFFSITE_RESULT: ${{ steps.offsite.outputs.result || steps.offsite.outcome }}
         run: python3 tool/qa/backup_status.py
