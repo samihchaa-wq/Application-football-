@@ -105,24 +105,33 @@ class SupabasePushSubscriptionsRepository
   /// ce retour, un envoi accepté par Apple ou Google passe pour reçu même
   /// quand le téléphone ne l'a jamais montré.
   Future<void> _reportDevice(String? subscriptionJson) async {
-    final receipts = await pushDisplayReceipts();
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return;
+    final receipts = jsonDecode(await pushDisplayReceipts()) as List;
     String? endpoint;
     if (subscriptionJson != null) {
       final subscription =
           Map<String, dynamic>.from(jsonDecode(subscriptionJson) as Map);
       endpoint = subscription['endpoint']?.toString();
     }
-    if (endpoint == null && receipts == '[]') return;
+    if (endpoint == null && receipts.isEmpty) return;
 
-    await _client.rpc(
-      'report_my_push_device',
-      params: {
-        'p_endpoint': endpoint,
-        'p_permission': await pushPermission(),
-        'p_receipts': jsonDecode(receipts),
-      },
-    );
-    await pushForgetDisplayReceipts(receipts);
+    // Le serveur accepte les 50 premiers accusés de chaque requête.
+    // Ne retirer que le lot confirmé. Sans accusé, signaler la permission.
+    final permission = await pushPermission();
+    for (var start = 0; start == 0 || start < receipts.length; start += 50) {
+      if (_client.auth.currentUser?.id != userId) return;
+      final batch = receipts.skip(start).take(50).toList();
+      await _client.rpc(
+        'report_my_push_device',
+        params: {
+          'p_endpoint': endpoint,
+          'p_permission': permission,
+          'p_receipts': batch,
+        },
+      );
+      if (batch.isNotEmpty) await pushForgetDisplayReceipts(jsonEncode(batch));
+    }
   }
 
   /// Supprime côté serveur l'abonnement [stale], sauf s'il s'agit du même

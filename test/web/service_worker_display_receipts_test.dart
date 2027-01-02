@@ -92,13 +92,15 @@ async function receipts() {
   await push(undefined);
   const afterUpdate = await receipts();
 
-  // Pas plus de 50 accusés en attente.
+  // Plusieurs lots de 50 restent disponibles pour la synchronisation.
   for (let i = 0; i < 60; i += 1) await push('flot-' + i);
+  const afterBurst = await receipts();
+  for (let i = 60; i < 260; i += 1) await push('flot-' + i);
   const capped = await receipts();
 
   process.stdout.write(JSON.stringify({
     afterTwo, afterFailure, afterUpdate,
-    cappedLength: capped.length, cappedLast: capped[capped.length - 1],
+    afterBurst: afterBurst.length, cappedLength: capped.length, cappedLast: capped[capped.length - 1],
   }));
 })().catch((error) => { console.error(error); process.exit(1); });
 ''';
@@ -116,8 +118,9 @@ void main() {
       output['afterUpdate'],
       ['sport-a-availability-open', 'custom-1', 'sans-tag'],
     );
-    expect(output['cappedLength'], 50);
-    expect(output['cappedLast'], 'flot-59');
+    expect(output['afterBurst'], 63);
+    expect(output['cappedLength'], 250);
+    expect(output['cappedLast'], 'flot-259');
   });
 
   test('l’application lit et oublie les accusés du même cache', () {

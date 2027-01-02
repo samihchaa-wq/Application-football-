@@ -165,11 +165,11 @@ self.addEventListener('message', (event) => {
 // notification, jamais qu'elle s'est affichée. Le service worker note donc
 // chaque notification que le téléphone a accepté de montrer ; l'application
 // transmet ces accusés au serveur à sa prochaine ouverture
-// (web/app_shell.js). Une notification envoyée sans accusé, alors que le
-// joueur a rouvert l'application depuis, n'a pas été affichée.
+// (web/app_shell.js). Une trace manquante ne prouve pas un échec
+// d'affichage : le stockage local est limité et peut être vidé.
 const RECEIPTS_CACHE = 'as-grinta-push-receipts';
 const RECEIPTS_KEY = 'asg-push-receipts';
-const RECEIPTS_MAX = 50;
+const RECEIPTS_MAX = 250;
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
@@ -391,7 +391,7 @@ async function notifyOpenWindows(data) {
 let receiptUpdates = Promise.resolve();
 
 function recordDisplayReceipt(tag) {
-  receiptUpdates = receiptUpdates.then(async () => {
+  const append = async () => {
     const cache = await caches.open(RECEIPTS_CACHE);
     const key = new URL(RECEIPTS_KEY, self.registration.scope).href;
     const stored = await cache.match(key);
@@ -407,6 +407,10 @@ function recordDisplayReceipt(tag) {
       key,
       new Response(JSON.stringify(receipts.slice(-RECEIPTS_MAX))),
     );
+  };
+  receiptUpdates = receiptUpdates.then(() => {
+    const locks = self.navigator && self.navigator.locks;
+    return locks ? locks.request(RECEIPTS_CACHE, append) : append();
   }).catch(() => {});
   return receiptUpdates;
 }
@@ -504,14 +508,24 @@ async function deployedWebVersion(scopeUrl) {
   }
 }
 
-// La page a-t-elle une saisie pas encore enregistrée ? L'application pose alors
-// elle-même la question avant de changer de page. Sans réponse : non.
+// Seule une réponse explicite autorise le remplacement de la page.
+// Sans réponse, on garde au premier plan ce qui était en cours.
 function hasUnsavedChanges(client) {
+  if (typeof client.postMessage !== 'function') return Promise.resolve(true);
   return new Promise((resolve) => {
     const channel = new MessageChannel();
-    channel.port1.onmessage = (event) => resolve(event.data === true);
-    setTimeout(() => resolve(false), 1000);
-    client.postMessage({ type: 'ASG_UNSAVED_CHANGES' }, [channel.port2]);
+    const finish = (busy) => {
+      clearTimeout(timer);
+      channel.port1.close();
+      resolve(busy);
+    };
+    const timer = setTimeout(() => finish(true), 1000);
+    channel.port1.onmessage = (event) => finish(event.data !== false);
+    try {
+      client.postMessage({ type: 'ASG_UNSAVED_CHANGES' }, [channel.port2]);
+    } catch (_) {
+      finish(true);
+    }
   });
 }
 
@@ -544,27 +558,24 @@ self.addEventListener('notificationclick', (event) => {
         );
         if (!appWindow) return self.clients.openWindow(target);
 
-        const canNavigate = 'navigate' in appWindow;
-        // Ouverture immédiate, sans rien attendre : un téléphone n'autorise
-        // l'ouverture que juste après le toucher.
-        const navigation = canNavigate
-          ? appWindow.navigate(target).catch(() => self.clients.openWindow(target))
-          : self.clients.openWindow(target);
-        // Ensuite seulement, la version : plus récente, la page est rechargée
-        // dessus, à la même adresse.
-        const refresh = canNavigate
-          ? Promise.all([deployedWebVersion(self.registration.scope), navigation])
-            .then(async ([deployed, opened]) => {
-              if (!deployed || deployed === WEB_VERSION) return null;
-              const client = opened && typeof opened.navigate === 'function'
-                ? opened
-                : appWindow;
-              if (await hasUnsavedChanges(client)) return null;
-              return client.navigate(withDeploymentMarker(target, deployed));
-            })
-            .catch(() => null)
-          : null;
-        return Promise.all([appWindow.focus(), navigation, refresh]);
+        // Prendre le focus pendant le geste, puis vérifier la saisie
+        // avant même la première navigation, y compris hors connexion.
+        const focus = appWindow.focus().catch(() => null);
+        const navigate = async () => {
+          if (await hasUnsavedChanges(appWindow)) return;
+          if (!('navigate' in appWindow)) return self.clients.openWindow(target);
+          const version = deployedWebVersion(self.registration.scope);
+          const opened = await appWindow.navigate(target)
+            .catch(() => self.clients.openWindow(target));
+          const deployed = await version;
+          if (!deployed || deployed === WEB_VERSION) return;
+          const client = opened && typeof opened.navigate === 'function'
+            ? opened
+            : appWindow;
+          if (await hasUnsavedChanges(client)) return;
+          await client.navigate(withDeploymentMarker(target, deployed));
+        };
+        return Promise.all([focus, navigate().catch(() => null)]);
       },
     ),
   );
