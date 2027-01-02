@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from backup_status import report
 import backup_vault as bv
 from commercial_backup_bundle import UnsafeBackup
 
@@ -199,3 +200,24 @@ class LargeEncryptedBackupTests(unittest.TestCase):
         result = check_encrypted(dest / source.name, expected, phrase)
         self.assertEqual(result['sql_files_checked'], 3)
         self.assertEqual(result['objects_checked'], 1)
+
+
+class BackupReportTests(unittest.TestCase):
+    def test_schedule_requires_all_copies(self):
+        self.assertEqual(report("schedule", "success", "success", "verified")[0], 0)
+        for missing in ("", None, "skipped", "failure", "success"):
+            with self.subTest(missing=missing):
+                code, lines, partial = report("schedule", "success", "success", missing)
+                self.assertTrue(partial)
+                self.assertEqual(code, 1)
+                self.assertIn("Copie indépendante non vérifiée", "\n".join(lines))
+        self.assertEqual(report("schedule", "success", "failure", "verified")[0], 1)
+
+    def test_dispatch_preserves_primary_check_and_reports_partial_copy(self):
+        code, lines, partial = report("workflow_dispatch", "success", "success", "")
+        self.assertTrue(partial)
+        self.assertEqual(code, 0)
+        self.assertIn("Sauvegarde partielle", "\n".join(lines))
+        for event in ("schedule", "workflow_dispatch"):
+            for status in ("failure", "skipped", ""):
+                self.assertEqual(report(event, status, "success", "verified")[0], 1)
