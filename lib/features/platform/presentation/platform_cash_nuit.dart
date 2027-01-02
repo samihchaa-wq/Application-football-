@@ -31,6 +31,7 @@ extension _Nuit on _PlatformCashSectionState {
 
   Widget _periode(PlatformLedger? registre) {
     final t = registre?.totals;
+    final attente = registre?.feesPending == true;
     final suite = _period.next;
     final moyens = (t?.byMethod.entries.toList() ?? [])
       ..sort((a, b) => b.value.compareTo(a.value));
@@ -100,8 +101,16 @@ extension _Nuit on _PlatformCashSectionState {
               e(t?.refundedCents),
               t == null ? '' : AppFormats.counted(t.refunds, 'avoir'),
             ),
-            GestTuile('Frais de carte', e(t?.feesCents), 'pris par Stripe'),
-            GestTuile('Net', e(t?.netCents), 'ce qui te reste'),
+            GestTuile(
+              'Frais de carte',
+              attente ? '…' : e(t?.feesCents),
+              attente ? 'en attente' : 'pris par Stripe',
+            ),
+            GestTuile(
+              'Net',
+              attente ? '…' : e(t?.netCents),
+              attente ? 'après frais' : 'ce qui te reste',
+            ),
           ]),
           // Un seul moyen de paiement : le registre le dit déjà.
           if (moyens.length > 1) ...[
@@ -158,6 +167,7 @@ extension _Nuit on _PlatformCashSectionState {
         '${e.kind == LedgerKind.refund ? 'Remboursé, ' : ''}'
             '${e.kind == LedgerKind.refund ? gestMoyen(e.method).toLowerCase() : gestMoyen(e.method)}, '
             '${e.documentNumber == null ? '$piece en attente' : '$piece ${e.documentNumber}'}',
+        if (e.feePending) 'Frais de carte en attente',
         if (e.reference?.isNotEmpty == true) e.reference!,
         if (e.refundedCents > 0)
           'Dont ${formatEuros(e.refundedCents)} remboursés',
