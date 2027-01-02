@@ -138,12 +138,19 @@ void main() {
     expect(tester.widget<VisageAvatar>(find.byType(VisageAvatar)).avatar, sien);
   });
 
-  testWidgets('sans réponse, la fiche reste lisible sans avatar',
-      (tester) async {
+  testWidgets('sans réponse, la fiche garde le visage de base', (tester) async {
     await ouvre(tester, const PlayerCardPage(playerKey: _cle));
 
-    expect(find.byType(VisageAvatar), findsNothing);
+    expect(tester.widget<VisageAvatar>(find.byType(VisageAvatar)).avatar,
+        Avatar.base);
     expect(find.text('Karim'), findsOneWidget);
+  });
+
+  testWidgets('sans réponse, la fiche reprend le visage de la pelouse',
+      (tester) async {
+    final vu = Avatar.base.avec(TraitAvatar.coupe, 2);
+    await ouvre(tester, PlayerCardPage(playerKey: _cle, avatarPelouse: vu));
+    expect(tester.widget<VisageAvatar>(find.byType(VisageAvatar)).avatar, vu);
   });
 
   testWidgets('la fiche écrit les rangs et les matchs en mots', (tester) async {

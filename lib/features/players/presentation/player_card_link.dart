@@ -1,3 +1,4 @@
+import 'package:petit_filet/features/avatar/domain/avatar.dart';
 import 'package:petit_filet/features/players/data/player_card_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,13 +40,19 @@ PlayerCardKey? playerCardKeyFromUri(Uri uri) {
 Future<void> ouvreFicheJoueur(
   BuildContext context,
   WidgetRef ref,
-  String seasonPlayerId,
-) async {
+  String seasonPlayerId, {
+  Avatar? avatar,
+}) async {
   final key = await ref
       .read(playerCardRepositoryProvider)
       .keyForSeasonPlayer(seasonPlayerId);
   if (key == null || !context.mounted) return;
-  context.push(playerCardLocation(key)).ignore();
+  context
+      .push(
+        playerCardLocation(key),
+        extra: avatar == null ? null : {'look': avatar.rangs},
+      )
+      .ignore();
 }
 
 /// Onglet des Statistiques de l'adresse courante (`?section=`), s'il y en a.

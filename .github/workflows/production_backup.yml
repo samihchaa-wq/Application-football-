@@ -146,6 +146,7 @@ jobs:
       # interne) n'est pas dans l'archive SQL, car sa clé de chiffrement reste
       # chez Supabase. Copie à part, chiffrée avec la même phrase, relue.
       - name: Export vault secrets encrypted
+        id: vault_export
         # Nouvelle étape, jamais encore vue en production : un échec ne doit pas
         # bloquer les mises en ligne. Il est signalé en avertissement.
         continue-on-error: true
@@ -171,6 +172,7 @@ jobs:
           echo "Coffre copié, chiffré et relu : $count secret(s). Aucun secret affiché."
 
       - name: Upload encrypted archive to private vault
+        id: private_upload
         shell: bash
         run: |
           set -euo pipefail
@@ -203,8 +205,9 @@ jobs:
       # Copie HORS Supabase : si le projet Supabase est perdu, les archives
       # chiffrées existent encore ailleurs. Stockage compatible S3 (Cloudflare R2,
       # Backblaze B2...). Les fichiers sont déjà chiffrés (AES256) avant l'envoi.
-      # Sans les 4 secrets OFFSITE_S3_*, l'étape est ignorée avec un avertissement.
+      # Le bilan distingue une copie relue d'une étape ignorée.
       - name: Copy encrypted archives to external storage (off Supabase)
+        id: offsite
         # Tenter aussi la copie externe si le dépôt privé a échoué.
         # Ne jamais envoyer une archive dont la vérification locale a échoué.
         if: ${{ !cancelled() && steps.encrypted.outcome == 'success' }}
@@ -252,3 +255,12 @@ jobs:
                 done
               done
           echo "Archives chiffrées copiées hors Supabase et relues (empreintes conformes)."
+          echo 'result=verified' >> "$GITHUB_OUTPUT"
+
+      - name: Bilan des copies chiffrées
+        if: ${{ !cancelled() && steps.encrypted.outcome == 'success' }}
+        env:
+          PRIVATE_RESULT: ${{ steps.private_upload.outcome }}
+          VAULT_RESULT: ${{ steps.vault_export.outcome }}
+          OFFSITE_RESULT: ${{ steps.offsite.outputs.result }}
+        run: python3 tool/qa/backup_status.py
