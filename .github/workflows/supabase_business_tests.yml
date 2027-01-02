@@ -181,6 +181,11 @@ jobs:
           python3 supabase/tests/lint/check_db_lint.py supabase-db-lint.json \
             2>&1 | tee -a supabase-db-lint.log
 
+      # Dernier scénario avant destruction de la base locale. Il renseigne
+      # le vendeur fictif utilisé pour préparer les deux demandes de paiement.
+      - name: Test simultaneous card checkout by two club administrators
+        run: python3 supabase/tests/concurrency/test_card_checkout.py
+
       - name: Upload database diagnostics
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
