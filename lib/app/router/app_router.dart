@@ -459,6 +459,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   paymentReturn: paymentReturnFrom(
                     state.uri.queryParameters['paiement'],
                   ),
+                  checkoutId: state.uri.queryParameters['operation'],
                 ),
               ),
               GoRoute(

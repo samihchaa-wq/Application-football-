@@ -6,14 +6,17 @@
    « club suspendu »).
 2. La fonction `stripe-checkout` appelle `admin_prepare_card_payment()` avec le
    jeton de l'admin : la base calcule et fige le montant (le tarif du club).
-3. Stripe Checkout encaisse ce montant exact. Un appui répété dans les
-   30 minutes réutilise le même paiement en attente (pas de second paiement à
-   régler) ; la page de paiement expire 32 minutes après sa création.
+3. Stripe Checkout encaisse ce montant exact. La base fixe la durée à
+   32 minutes après la préparation et réutilise la même référence pendant
+   ce délai. Un changement de tarif attend la fin de la page en cours.
    Un club déjà réglé pour plus de 30 jours ne peut pas payer une deuxième
    fois (écran resté ouvert chez un autre administrateur) : le serveur refuse.
 4. Stripe appelle `stripe-webhook` (signature vérifiée), qui appelle
    `stripe_record_card_payment()` : même effet qu'un paiement noté à la main
    (année ouverte, club rouvert, facture). Idempotent.
+5. Le retour transporte la référence interne de la demande. L’application
+   confirme la réception quand la dernière opération enregistrée pour ce
+   club correspond. Elle permet d’actualiser pendant l’attente.
 
 Il n'y a plus de parrainage ni d'année offerte (retiré le 13/12/2026) : un seul
 prix, celui du club (79 € par an par défaut).
