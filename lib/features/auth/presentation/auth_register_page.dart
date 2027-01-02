@@ -99,8 +99,17 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
     // le code se remplit, le reste de la saisie est gardé.
     if (widget.initialInviteCode != oldWidget.initialInviteCode ||
         widget.startInCreateMode != oldWidget.startInCreateMode) {
+      _resetAgreements();
       _applyInviteLink();
     }
+  }
+
+  // Garder les champs saisis, mais ne pas transférer un accord vers un
+  // autre club ou une autre identité.
+  void _resetAgreements() {
+    _acceptedTerms = false;
+    _acceptedClubContract = false;
+    _ageConfirmation = null;
   }
 
   void _applyInviteLink() {

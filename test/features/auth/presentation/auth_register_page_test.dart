@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/security/captcha_field.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/auth/presentation/auth_register_page.dart';
 import 'package:petit_filet/features/auth/presentation/legal_document_page.dart';
@@ -35,7 +36,13 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [clubRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          clubRepositoryProvider.overrideWithValue(repository),
+          offerTermsProvider.overrideWith(
+            (ref) async =>
+                const OfferTerms(basePriceCents: 8250, trialDays: 14),
+          ),
+        ],
         child: MaterialApp(
           theme: theme,
           builder: (context, child) => MediaQuery(
@@ -263,6 +270,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('register-invite-code')), findsNothing);
     expect(champ('Nom du club'), findsOneWidget);
+    expect(
+      find.text('14 jours gratuits, puis 82,50 € par an pour tout le club.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('un code d’invitation l’emporte sur le lien de création', (
@@ -271,6 +282,7 @@ void main() {
     await pumpPage(tester, code: 'abcd-efgh', createMode: true);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('register-invite-code')), findsOneWidget);
+    expect(find.textContaining('par an pour tout le club'), findsNothing);
   });
 
   testWidgets('créer un club demande son nom et annonce le rôle d’admin', (
@@ -419,6 +431,82 @@ void main() {
       );
     }
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'une nouvelle invitation conserve les champs mais pas les accords',
+      (tester) async {
+    await pumpPage(tester, createMode: true);
+    await tester.enterText(champ('Nom du club'), 'Club Initial');
+    await fillIdentity(tester);
+    await pumpPage(tester, code: 'ABCDEFGH');
+    await tester.pumpAndSettle();
+    await suite(tester);
+    expect(ecrit(tester, 'Prénom'), 'Karim');
+    await suite(tester);
+    await suite(tester);
+    await suite(tester, 'Créer mon compte');
+    expect(repository.joined, isNull);
+    expect(repository.created, isNull);
+    await giveConsent(tester);
+    await suite(tester, 'Créer mon compte');
+    expect(repository.joined, 'ABCDEFGH');
+  });
+
+  for (final size in [const Size(320, 568), const Size(844, 390)]) {
+    for (final create in [false, true]) {
+      final action = create ? 'Créer mon club' : 'Créer mon compte';
+      testWidgets('$action sur $size avec vérification simulée',
+          (tester) async {
+        await pumpPage(
+          tester,
+          code: create ? null : 'ABCDEFGH',
+          createMode: create,
+          captchaSiteKey: 'cle-publique',
+          size: size,
+          theme: AppTheme.light,
+        );
+        await tester.pumpAndSettle();
+        if (create) {
+          final name = find.byKey(const Key('register-club-name'));
+          await tester.ensureVisible(name);
+          await tester.pumpAndSettle();
+          await tester.enterText(name, 'Club Mobile');
+        }
+        expect(bouton('Continuer').hitTestable(), findsOneWidget);
+        await fillIdentity(tester);
+        final captcha = tester.widget<CaptchaField>(find.byType(CaptchaField));
+        captcha.onToken('jeton-fictif');
+        expect(bouton(action).hitTestable(), findsOneWidget);
+        await suite(tester, action);
+        expect(tester.takeException(), isNull);
+        expect(repository.lastCaptchaToken, 'jeton-fictif');
+        expect(repository.joined, create ? isNull : 'ABCDEFGH');
+        expect(repository.created, create ? 'Club Mobile' : isNull);
+        expect(
+            repository.createdContract, create ? clubContractVersion : isNull);
+      });
+    }
+  }
+
+  testWidgets(
+      '13 ou 14 ans : la déclaration parentale reste un choix explicite',
+      (tester) async {
+    await pumpPage(tester, code: 'ABCDEFGH', size: const Size(390, 844));
+    await fillIdentity(tester, consent: false);
+    final terms = find.byKey(const Key('register-accept-terms'));
+    await tester.ensureVisible(terms);
+    await tester.pumpAndSettle();
+    await tester.tap(terms);
+    await suite(tester, 'Créer mon compte');
+    expect(repository.joined, isNull);
+    final parent = find.byKey(const Key('register-age-parental-consent'));
+    await tester.ensureVisible(parent);
+    await tester.pumpAndSettle();
+    await tester.tap(parent);
+    await suite(tester, 'Créer mon compte');
+    expect(repository.lastConsent,
+        (legalVersion, AgeConfirmation.parentalConsent));
   });
 
   testWidgets('le refus du serveur est affiché tel quel', (tester) async {
