@@ -82,7 +82,7 @@ Deno.test("priorise la ville extraite avant l'adresse de rue", () => {
     "223 Rue des Arts, 31670 Labège, France",
   );
   assertEquals(queries[0], "Labège");
-  assertEquals(queries.includes("223 Rue des Arts, 31670 Labège, France"), true);
+  assertEquals(queries.includes("223 Rue des Arts, 31670 Labège, France"), false);
 });
 
 Deno.test("extrait la commune d'une adresse séparée par des tirets", () => {
@@ -97,7 +97,7 @@ Deno.test("extrait la commune d'une adresse séparée par des tirets", () => {
     queries.includes(
       "Complexe Sportif de Toulouse INP - 223 Rue des Arts - 31670 - Labège",
     ),
-    true,
+    false,
   );
 });
 
@@ -285,7 +285,7 @@ async function meteoEnregistree(kickoffAt: string) {
   console.error = () => {};
   try {
     // deno-lint-ignore no-explicit-any
-    return { resultat: await refreshMatchWeather(base as any, null), lignes };
+    return { resultat: await refreshMatchWeather(base as any, null, "fictive"), lignes };
   } finally {
     globalThis.fetch = fetchReel;
     console.error = erreurReelle;
@@ -312,4 +312,24 @@ Deno.test("un match au-delà des prévisions n'affiche pas la météo d'un autre
   const { resultat, lignes } = await meteoEnregistree("2027-01-04T14:00:00Z");
   assertEquals(lignes.length, 0);
   assertEquals(resultat.failed, 1);
+});
+
+Deno.test("sans configuration la météo ne lit aucun match", async () => {
+  const result = await refreshMatchWeather({} as never, null, "  ");
+  assertEquals(result.disabled, true);
+});
+
+Deno.test("la commune est recherchée sur le service client uniquement", async () => {
+  let target = "";
+  await geocodeWeatherAddress("Stade, 31000 Toulouse", {
+    apiKey: "fictive",
+    fetcher: (input) => {
+      target = String(input);
+      return Promise.resolve(geocodingResponse([{ latitude: 43.6, longitude: 1.4 }]));
+    },
+  });
+  const url = new URL(target);
+  assertEquals(url.hostname, "customer-geocoding-api.open-meteo.com");
+  assertEquals(url.searchParams.get("apikey"), "fictive");
+  assertEquals(url.searchParams.get("name"), "Toulouse");
 });

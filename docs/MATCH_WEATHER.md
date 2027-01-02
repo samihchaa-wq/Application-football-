@@ -10,7 +10,7 @@ La météo est un enrichissement non bloquant du **Prochain match**.
 
 ## Source et cadence
 
-Le serveur utilise Open-Meteo. Un réveil Supabase toutes les 15 minutes demande au worker interne de traiter uniquement les matchs dont le cache est réellement dû :
+Le serveur utilise les accès clients Open-Meteo pour les prévisions et le géocodage. Vérifier la couverture des deux services avant activation. La clé OPEN_METEO_API_KEY se configure uniquement sur le serveur, jamais dans Flutter. Sans clé, les actualisations restent suspendues et aucune requête ne part vers le service gratuit. Le cache existant reste intact. Un réveil Supabase toutes les 15 minutes demande au worker interne de traiter uniquement les matchs dont le cache est réellement dû :
 
 - plus de 72 h avant le match : 12 h ;
 - de 72 h à 24 h : 6 h ;
@@ -35,4 +35,4 @@ Une erreur de géocodage ou d'API météo ne bloque jamais un match. La dernièr
 
 ## Interface
 
-La carte affiche la température au coup d'envoi, le ressenti, pluie, vent, rafales, humidité et trois créneaux horaires pertinents. L'Indice Grinta est calculé localement et reste prudent en cas de conditions potentiellement dangereuses.
+La fiche affiche le temps et la température arrondie, avec un lien vers [Open-Meteo](https://open-meteo.com/) et la [licence CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
