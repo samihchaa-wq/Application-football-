@@ -433,7 +433,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('une nouvelle invitation conserve les champs mais pas les accords',
+  testWidgets(
+      'une nouvelle invitation conserve les champs mais pas les accords',
       (tester) async {
     await pumpPage(tester, createMode: true);
     await tester.enterText(champ('Nom du club'), 'Club Initial');
@@ -455,7 +456,8 @@ void main() {
   for (final size in [const Size(320, 568), const Size(844, 390)]) {
     for (final create in [false, true]) {
       final action = create ? 'Créer mon club' : 'Créer mon compte';
-      testWidgets('$action sur $size avec vérification simulée', (tester) async {
+      testWidgets('$action sur $size avec vérification simulée',
+          (tester) async {
         await pumpPage(
           tester,
           code: create ? null : 'ABCDEFGH',
@@ -481,12 +483,14 @@ void main() {
         expect(repository.lastCaptchaToken, 'jeton-fictif');
         expect(repository.joined, create ? isNull : 'ABCDEFGH');
         expect(repository.created, create ? 'Club Mobile' : isNull);
-        expect(repository.createdContract, create ? clubContractVersion : isNull);
+        expect(
+            repository.createdContract, create ? clubContractVersion : isNull);
       });
     }
   }
 
-  testWidgets('13 ou 14 ans : la déclaration parentale reste un choix explicite',
+  testWidgets(
+      '13 ou 14 ans : la déclaration parentale reste un choix explicite',
       (tester) async {
     await pumpPage(tester, code: 'ABCDEFGH', size: const Size(390, 844));
     await fillIdentity(tester, consent: false);
@@ -501,7 +505,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(parent);
     await suite(tester, 'Créer mon compte');
-    expect(repository.lastConsent, (legalVersion, AgeConfirmation.parentalConsent));
+    expect(repository.lastConsent,
+        (legalVersion, AgeConfirmation.parentalConsent));
   });
 
   testWidgets('le refus du serveur est affiché tel quel', (tester) async {
