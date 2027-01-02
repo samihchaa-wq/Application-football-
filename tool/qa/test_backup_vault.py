@@ -221,3 +221,16 @@ class BackupReportTests(unittest.TestCase):
         for event in ("schedule", "workflow_dispatch"):
             for status in ("failure", "skipped", ""):
                 self.assertEqual(report(event, status, "success", "verified")[0], 1)
+
+    def test_external_diagnostics_and_daily_schedule(self):
+        for result, reason in (("unconfigured", "non configuré"),
+                               ("failure", "échec"), ("skipped", "ignorée")):
+            code, lines, partial = report("schedule", "success", "success", result)
+            self.assertEqual(code, 1)
+            self.assertTrue(partial)
+            self.assertIn(reason, str(lines))
+        workflow = (Path(__file__).resolve().parents[2] /
+                    ".github/workflows/production_backup.yml").read_text()
+        self.assertIn("cron: '23 2 * * *'", workflow)
+        self.assertIn("result=unconfigured", workflow)
+        self.assertIn("steps.offsite.outputs.result || steps.offsite.outcome", workflow)
