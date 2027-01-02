@@ -118,11 +118,46 @@ Deno.test("un paiement signé est enregistré, puis ses frais et son reçu", asy
   assertEquals((calls[3] as { name: string }).name, "stripe_log_event");
 });
 
-Deno.test("frais indisponibles : le paiement reste enregistré", async () => {
-  const { handler, calls } = fixture(null, () => new Response("{}", { status: 500 }));
-  const response = await handler(await signedRequest(paidEvent));
-  assertEquals(response.status, 200);
-  assertEquals((calls[2] as { args: { p_fee_cents: unknown } }).args.p_fee_cents, null);
+for (const [label, failure] of [
+  ["indisponibilité", () => new Response("{}", { status: 503 })],
+  ["réseau", () => { throw new Error("offline"); }],
+  ["détail en attente", () => Response.json({ latest_charge: { balance_transaction: null } })],
+  ["frais invalides", () => Response.json({ latest_charge: { balance_transaction: { fee: -1 } } })],
+] as const) {
+  Deno.test(`frais à compléter (${label}) puis rapprochés sur la même session`, async () => {
+    let count = 0;
+    const { handler, calls } = fixture(null, () => {
+      if (++count === 1) return failure();
+      return Response.json({ latest_charge: { balance_transaction: { fee: 144 } } });
+    });
+    const first = await handler(await signedRequest(paidEvent));
+    assertEquals(first.status, 503);
+    const second = await handler(await signedRequest(paidEvent));
+    assertEquals(second.status, 200);
+    const writes = (calls as { name?: string; args: Record<string, unknown> }[])
+      .filter((c) => c.name);
+    const args = (name: string) => writes.filter((c) => c.name === name).map((c) => c.args);
+    assertEquals(args("stripe_record_card_payment").map((a) => a.p_session_id), ["cs_test_1", "cs_test_1"]);
+    assertEquals(args("stripe_attach_card_details").map((a) =>
+      [a.p_payment_intent_id, a.p_fee_cents]), [["pi_1", null], ["pi_1", 144]]);
+    assertEquals(args("stripe_log_event").map((a) => [a.p_event_id, a.p_ok]),
+      [["evt_1", false], ["evt_1", true]]);
+  });
+}
+
+Deno.test("commission de zéro confirmée sans nouvelle livraison", async () => {
+  const { handler, calls } = fixture(null, () =>
+    Response.json({ latest_charge: { balance_transaction: { fee: 0 } } })
+  );
+  assertEquals((await handler(await signedRequest(paidEvent))).status, 200);
+  assertEquals((calls[2] as { args: { p_fee_cents: number } }).args.p_fee_cents, 0);
+});
+
+Deno.test("référence absente signalée sans relance du même objet", async () => {
+  const { handler, calls } = fixture();
+  const event = { ...paidEvent, data: { object: { ...paidEvent.data.object, payment_intent: null } } };
+  assertEquals((await handler(await signedRequest(event))).status, 200);
+  assertEquals((calls[1] as { args: { p_ok: boolean } }).args.p_ok, false);
 });
 
 Deno.test("référence du paiement non enregistrée : Stripe doit relancer", async () => {

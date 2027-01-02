@@ -81,6 +81,37 @@ void main() {
     expect(csv.startsWith('﻿'), isTrue);
   });
 
+  test('la caisse distingue les frais inconnus des frais nuls', () {
+    PlatformLedger ledger(int? fee) => PlatformLedger.fromJson({
+          'entries': [
+            {
+              'kind': 'payment',
+              'amount_cents': 7900,
+              'method': 'carte',
+              'fee_cents': fee,
+            },
+          ],
+          'totals': {
+            'collected_cents': 7900,
+            'fees_pending': fee == null,
+            'fees_cents': fee,
+            'net_cents': fee == null ? null : 7900 - fee,
+          },
+        });
+
+    final pending = ledger(null);
+    expect(pending.entries.single.feePending, isTrue);
+    expect(pending.totals.feesPending, isTrue);
+    final csv = ledgerToCsv(pending).trim().split('\r\n');
+    expect(csv[1], contains('"En attente";"En attente"'));
+    expect(csv.last, contains('"En attente";"En attente"'));
+
+    final free = ledger(0);
+    expect(free.feesPending, isFalse);
+    expect(ledgerToCsv(free), contains('"0,00";"79,00"'));
+    expect(ledgerToCsv(ledger(144)), contains('"1,44";"77,56"'));
+  });
+
   test('la fiche club lit contacts, remboursements et périodes offertes', () {
     final billing = PlatformBilling.fromJson({
       'subscription_status': 'trialing',
