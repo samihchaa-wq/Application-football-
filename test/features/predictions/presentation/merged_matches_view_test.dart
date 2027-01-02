@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:petit_filet/app/shell/module_navigation.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/calendar_carte_nuit.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
@@ -40,10 +41,20 @@ void main() {
     bool admin = false,
     double textScale = 1,
     String? pastAddress,
+    DateTime? serverNow,
   }) async {
     await tester.binding.setSurfaceSize(const Size(420, 860));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final now = DateTime.now();
+    if (serverNow != null) {
+      final local = DateTime.now();
+      ServerClock.calibrate(
+        serverNow: serverNow,
+        sentAt: local,
+        receivedAt: local,
+      );
+      addTearDown(ServerClock.reset);
+    }
+    final now = serverNow ?? DateTime.now();
     final matches = [
       for (var i = pastMatches; i >= 1; i--)
         _match(
@@ -138,7 +149,13 @@ void main() {
       'nouveau design : la liste s’ouvre sur le bon match, sous son mois, même '
       'après des années d’archives', (tester) async {
     // Assez de matchs à venir pour que la liste puisse descendre jusque-là.
-    await pumpCalendar(tester, pastMatches: 120, upcomingMatches: 8);
+    // Les deux dernières cartes sont dans le même mois, sous le même bandeau.
+    await pumpCalendar(
+      tester,
+      pastMatches: 120,
+      upcomingMatches: 8,
+      serverNow: DateTime.utc(2027, 1, 15, 12),
+    );
 
     expect(tester.takeException(), isNull);
     // L'adversaire est en bas de la carte, quand les noms s'empilent.
@@ -162,6 +179,25 @@ void main() {
       tester.getRect(find.text('Clubpast2')).bottom,
       lessThanOrEqualTo(bandeau.bottom),
     );
+
+    await disposeCalendar(tester);
+  });
+
+  testWidgets('le premier match de janvier apparaît sous son propre bandeau',
+      (tester) async {
+    await pumpCalendar(
+      tester,
+      pastMatches: 120,
+      upcomingMatches: 8,
+      serverNow: DateTime.utc(2027, 1, 2, 12),
+    );
+
+    final header = headerRect(tester, 'Terminés');
+    final card = tester.getRect(find.text('Clubpast1'));
+    expect(card.top, greaterThanOrEqualTo(header.bottom));
+    expect(card.top - header.bottom, lessThan(200));
+    // Le match de décembre peut déjà être sorti du cache de la liste.
+    expect(find.text('Clubpast2').hitTestable(), findsNothing);
 
     await disposeCalendar(tester);
   });
@@ -606,7 +642,12 @@ void main() {
     };
     addTearDown(() => debugOnRebuildDirtyWidget = null);
 
-    await pumpCalendar(tester, pastMatches: 300, upcomingMatches: 4);
+    await pumpCalendar(
+      tester,
+      pastMatches: 300,
+      upcomingMatches: 4,
+      serverNow: DateTime.utc(2027, 1, 2, 12),
+    );
     expect(find.text('Clubpast1'), findsOneWidget);
     expect(built, lessThan(120), reason: 'à l’ouverture');
     final opened = tester.getRect(find.text('Clubpast1')).top;
@@ -614,12 +655,16 @@ void main() {
     // Parti loin dans l'historique, retour par l'onglet Calendrier.
     final position =
         tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    final beforeScroll = position.pixels;
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 40));
     for (var i = 0; i < 30; i += 1) {
       position.jumpTo(math.max(0, position.pixels - 900));
       await tester.pump();
     }
-    expect(find.text('Clubpast1', skipOffstage: false), findsNothing);
+    // Flutter peut garder la première carte de chaque mois en mémoire.
+    // On vérifie le déplacement réel et l'absence de la carte à l'écran.
+    expect(beforeScroll - position.pixels, greaterThan(9000));
+    expect(find.text('Clubpast1').hitTestable(), findsNothing);
     built = 0;
     ProviderScope.containerOf(tester.element(find.byType(MergedMatchesView)))
         .read(matchesFocusRequestProvider.notifier)
