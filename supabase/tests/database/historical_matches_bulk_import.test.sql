@@ -224,5 +224,21 @@ select is(
   125, 'et retrouvent les 125 joueurs de l’effectif, sans en créer'
 );
 
+-- Un changement de buteur ne doit jamais passer pour un doublon.
+select pg_temp.as_profile('ab910000-0000-0000-0000-000000000001');
+set local role authenticated;
+select set_config('test.but', (pg_temp.match(current_setting('test.bulk_date')::date - 2000,
+  'FC Buteurs', 1) || '{"scorers":[{"name":"Ada Exemple","goals":1}]}'::jsonb)::text, true);
+select is((public.admin_import_historical_matches(pg_temp.doc(jsonb_build_array(
+  current_setting('test.but')::jsonb))) ->> 'imported')::integer, 1, 'premier but importé');
+select throws_ok(
+  $$select public.admin_import_historical_matches(pg_temp.doc(jsonb_build_array(
+    current_setting('test.but')::jsonb || '{"scorers":[{"name":"Lou Exemple","goals":1}]}'::jsonb
+  )))$$, '22023', null, 'un autre buteur à score égal est signalé');
+select is((public.admin_import_historical_matches(pg_temp.doc(jsonb_build_array(
+  current_setting('test.but')::jsonb))) ->> 'skipped')::integer, 1,
+  'la première version reste en place après le refus');
+reset role;
+
 select * from finish();
 rollback;
