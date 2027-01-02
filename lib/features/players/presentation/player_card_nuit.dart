@@ -48,6 +48,7 @@ extension _FicheNuit on _PlayerCardPageState {
           nickname: info.nickname,
           photoUrl: info.photoUrl,
           profileId: info.profileId,
+          avatarPelouse: widget.avatarPelouse,
           isGoalkeeper: gardien,
         ),
         NuitOnglets(
@@ -141,7 +142,7 @@ class _TeteNuit extends StatelessWidget {
   final String? surnom;
   final String? photo;
   final bool gardien;
-  final AsyncValue<Avatar> avatar;
+  final Avatar avatar;
   final StatisticsBadgeEmblemData? badge;
 
   /// Un petit écran garde d'abord la place du nom.
@@ -174,25 +175,16 @@ class _TeteNuit extends StatelessWidget {
                 ],
               ),
             ),
-            // Sa place est gardée pendant qu'il arrive : le nom ne bouge pas.
-            if (avatar.hasValue || avatar.isLoading) ...[
-              const SizedBox(width: 6),
-              SizedBox.square(
-                dimension: _cote(context),
-                child: switch (avatar.valueOrNull) {
-                  final a? => Semantics(
-                      label: 'Son avatar',
-                      image: true,
-                      child: VisageAvatar(
-                        avatar: a,
-                        hauteur: _cote(context),
-                        gardien: gardien,
-                      ),
-                    ),
-                  null => null,
-                },
+            const SizedBox(width: 6),
+            Semantics(
+              label: 'Son avatar',
+              image: true,
+              child: VisageAvatar(
+                avatar: avatar,
+                hauteur: _cote(context),
+                gardien: gardien,
               ),
-            ],
+            ),
             if (badge case final b?) ...[
               const SizedBox(width: 10),
               // Dessiné en grand puis réduit : son texte reste net.
