@@ -60,6 +60,18 @@ for (const p of parcours) {
     }
   });
 
+  Deno.test(`${p.name} : aucun accord implicite par conversion d’un tableau`, () => {
+    const valid = { acceptedTermsVersion: CURRENT_TERMS_VERSION, ageConfirmation: "15_or_more" };
+    for (const ageConfirmation of [["parental_consent"], ["15_or_more"], {}, false, 14]) {
+      assertEquals(p.parseConsent({ ...valid, ageConfirmation }), null);
+    }
+    assertEquals(p.parseConsent({ ...valid, acceptedTermsVersion: [CURRENT_TERMS_VERSION] }), null);
+    assertEquals(
+      p.parseClubContractVersion({ acceptedClubContractVersion: [CURRENT_CLUB_CONTRACT_VERSION] }),
+      null,
+    );
+  });
+
   Deno.test(`${p.name} : n'enregistre que la version publiée du contrat club`, () => {
     assertEquals(
       p.parseClubContractVersion({ acceptedClubContractVersion: CURRENT_CLUB_CONTRACT_VERSION }),

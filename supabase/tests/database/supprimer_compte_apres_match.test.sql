@@ -18,6 +18,21 @@ set status = 'active',
     role = case when id = '5c0a0000-0000-0000-0000-000000000003' then 'pronostiqueur' else 'admin' end
 where id::text like '5c0a0000-%';
 
+-- Le départ doit aussi détacher le téléphone et la déclaration du joueur.
+insert into public.push_subscriptions (profile_id, endpoint, p256dh, auth)
+values ('5c0a0000-0000-0000-0000-000000000003', 'https://push.example.invalid/depart', 'fixture', 'fixture');
+select set_config('request.jwt.claims',
+  '{"sub":"5c0a0000-0000-0000-0000-000000000003","role":"authenticated","aud":"authenticated"}', true);
+set local role authenticated;
+select lives_ok(
+  $$select public.accept_terms('2026-12-27', 'parental_consent')$$,
+  'le joueur confirme la version actualisée avec sa déclaration parentale');
+reset role;
+select is(
+  (select age_confirmation from public.profiles where id = '5c0a0000-0000-0000-0000-000000000003'),
+  'parental_consent', 'la déclaration est présente avant le départ');
+select set_config('request.jwt.claims', '{}', true);
+
 insert into public.seasons (id, name, status)
 values ('5c0b0000-0000-0000-0000-000000000001', '2611-2612', 'open');
 insert into public.opponents (id, name)
@@ -95,6 +110,12 @@ select lives_ok(
   'le compte du joueur se prépare à la suppression');
 reset role;
 delete from auth.users where id = '5c0a0000-0000-0000-0000-000000000003';
+select is((select count(*) from public.profiles
+           where id = '5c0a0000-0000-0000-0000-000000000003'),
+          0::bigint, 'le profil et sa déclaration ont disparu');
+select is((select count(*) from public.push_subscriptions
+           where endpoint = 'https://push.example.invalid/depart'),
+          0::bigint, 'le téléphone ne reste pas abonné après suppression');
 select is(pg_temp.traces('Zéphyr'), 0::bigint, 'le nom du joueur a disparu, buts compris');
 select ok(pg_temp.traces('Odilon') > 0, 'le nom de son coéquipier reste');
 

@@ -28,8 +28,10 @@ export type Consent = {
  * porte sur une autre version que les textes publiés.
  */
 export function parseConsent(body: Record<string, unknown>): Consent | null {
-  const termsVersion = String(body.acceptedTermsVersion ?? "").trim();
-  const ageConfirmation = String(body.ageConfirmation ?? "").trim();
+  if (typeof body.acceptedTermsVersion !== "string" ||
+      typeof body.ageConfirmation !== "string") return null;
+  const termsVersion = body.acceptedTermsVersion.trim();
+  const ageConfirmation = body.ageConfirmation.trim();
   if (termsVersion !== CURRENT_TERMS_VERSION) return null;
   if (ageConfirmation !== "15_or_more" && ageConfirmation !== "parental_consent") {
     return null;
@@ -46,6 +48,7 @@ export function parseConsent(body: Record<string, unknown>): Consent | null {
 export function parseClubContractVersion(
   body: Record<string, unknown>,
 ): string | null {
-  const version = String(body.acceptedClubContractVersion ?? "").trim();
+  if (typeof body.acceptedClubContractVersion !== "string") return null;
+  const version = body.acceptedClubContractVersion.trim();
   return version === CURRENT_CLUB_CONTRACT_VERSION ? version : null;
 }
