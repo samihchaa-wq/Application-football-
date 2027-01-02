@@ -14,6 +14,7 @@ declare
   v_lifetime constant integer := 32 * 60;
   v_id uuid;
   v_created_at timestamptz;
+  v_checked_at timestamptz;
 begin
   if v_club_id is null then
     raise exception 'Réservé aux administrateurs du club.' using errcode = '42501';
@@ -68,12 +69,16 @@ begin
       using errcode = '22023';
   end if;
 
+  -- now() reste figé au début de la transaction, même si les verrous
+  -- ont fait attendre cet appel. Comparer à la seconde envoyée à Stripe.
+  v_checked_at := pg_catalog.clock_timestamp();
   select checkout.id, checkout.created_at, checkout.amount_cents
   into v_id, v_created_at, v_pending_amount
   from private.card_checkouts checkout
   where checkout.club_id = v_club_id
     and checkout.status = 'pending'
-    and checkout.created_at > now() - pg_catalog.make_interval(secs => v_lifetime)
+    and pg_catalog.date_trunc('second', checkout.created_at)
+        > v_checked_at - pg_catalog.make_interval(secs => v_lifetime)
   order by checkout.created_at desc, checkout.id desc
   limit 1;
 
@@ -83,9 +88,9 @@ begin
   end if;
   if v_id is null then
     insert into private.card_checkouts (
-      club_id, amount_cents, discount_percent, welcome_percent, created_by
+      club_id, amount_cents, discount_percent, welcome_percent, created_by, created_at
     ) values (
-      v_club_id, v_amount, 0, 0, private.uid()
+      v_club_id, v_amount, 0, 0, private.uid(), v_checked_at
     )
     returning id, created_at into v_id, v_created_at;
   end if;
