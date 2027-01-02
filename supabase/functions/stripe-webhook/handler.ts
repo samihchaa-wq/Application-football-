@@ -4,7 +4,7 @@
 //
 // Événements traités :
 //   * checkout.session.completed / async_payment_succeeded : paiement de
-//     l'abonnement, puis frais Stripe et reçu (au mieux) ;
+//     l'abonnement, puis rapprochement des frais et du reçu ;
 //   * refund.created / refund.updated : remboursement (même fait depuis le
 //     tableau de bord Stripe) ;
 //   * checkout.session.async_payment_failed : paiement différé refusé, alerte ;
@@ -195,7 +195,10 @@ async function cardDetails(
       ? charge.balance_transaction
       : null;
     return {
-      fee: Number.isInteger(balance?.fee) ? balance!.fee! : null,
+      fee: typeof balance?.fee === "number" && Number.isInteger(balance.fee) &&
+          balance.fee >= 0 && balance.fee <= 1_000_000
+        ? balance.fee
+        : null,
       receipt: typeof charge?.receipt_url === "string"
         ? charge.receipt_url
         : null,
@@ -277,6 +280,22 @@ async function handleCheckout(
         }`,
       };
     }
+    if (details.fee === null) {
+      // La référence est enregistrée. Sur la prochaine livraison de cette
+      // session, la base reconnaît le paiement et accepte ses frais tardifs.
+      return {
+        status: 503,
+        body: { error: "Card fee pending" },
+        error: "Paiement enregistré. Frais de carte en attente.",
+      };
+    }
+  } else {
+    // Une nouvelle livraison du même objet ne fournit pas de référence.
+    return {
+      status: 200,
+      body: { received: true, missingReference: true },
+      error: "Paiement enregistré. Référence de carte à vérifier dans Stripe.",
+    };
   }
   return { status: 200, body: { received: true, result: data } };
 }

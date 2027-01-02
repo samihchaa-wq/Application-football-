@@ -192,6 +192,30 @@ select is(
 -- Paiement par carte simulé, puis détails, remboursement et contestation.
 select private.apply_club_payment(pg_temp.club('b'), 7900, 'carte', current_date,
   'Paiement par carte (Stripe)', null, 'cs_test_caisse');
+select pg_temp.act_as('8c000000-0000-0000-0000-0000000000e1');
+select is(
+  public.platform_ledger(current_date - 1, current_date + 1) #>> '{totals,fees_pending}',
+  'true', 'la commission inconnue est en attente');
+select is(
+  jsonb_typeof(public.platform_ledger(current_date - 1, current_date + 1) #> '{totals,net_cents}'),
+  'null', 'pas de net définitif si une commission manque');
+select is(
+  jsonb_typeof(public.platform_ledger(current_date - 1, current_date + 1) #> '{totals,fees_cents}'),
+  'null', 'pas de frais définitifs si une commission manque');
+select is(
+  (select jsonb_typeof(movement -> 'fee_cents')
+   from jsonb_array_elements(public.platform_ledger(current_date - 1, current_date + 1) -> 'entries') movement
+   where movement ->> 'method' = 'carte' and movement ->> 'kind' = 'payment'),
+  'null', 'la ligne concernée indique des frais inconnus');
+select pg_temp.as_server();
+select public.stripe_attach_card_details('cs_test_caisse', 'pi_test_caisse', 0, null);
+select pg_temp.act_as('8c000000-0000-0000-0000-0000000000e1');
+select is(
+  public.platform_ledger(current_date - 1, current_date + 1) #>> '{totals,fees_pending}',
+  'false', 'une commission de zéro est connue');
+select is(
+  (public.platform_ledger(current_date - 1, current_date + 1) #>> '{totals,net_cents}')::int,
+  15800 - 2900, 'le net tient compte du remboursement déjà effectué');
 select pg_temp.as_server();
 select lives_ok(
   $$select public.stripe_attach_card_details('cs_test_caisse', 'pi_test_caisse', 145, 'https://pay.stripe.com/receipts/test')$$,

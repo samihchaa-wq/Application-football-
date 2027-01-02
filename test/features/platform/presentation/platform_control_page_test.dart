@@ -287,6 +287,21 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('la caisse attend les frais de carte pour afficher le net', (
+    tester,
+  ) async {
+    final billing = _FakeBilling()..feesPending = true;
+    await open(tester, width: 1280, fake: billing);
+    await rubrique(tester, 'Plus');
+    await touche(tester, find.text('Caisse'));
+    expect(find.textContaining('Frais de carte en attente'), findsOneWidget);
+    expect(find.text('ce qui te reste'), findsNothing);
+    expect(find.text('après frais'), findsOneWidget);
+    expect(find.text('79\u00a0€'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('settings change the offer and warn about published terms', (
     tester,
   ) async {
@@ -848,6 +863,7 @@ class _Repository implements AuthRepository {
 }
 
 class _FakeBilling {
+  bool feesPending = false;
   final recorded = <Map<String, dynamic>>[];
   final calls = <Map<String, dynamic>>[];
   final alerts = <String>['alert-1'];
@@ -923,7 +939,7 @@ class _FakeBilling {
             'club_name': 'Équipe Beta',
             'amount_cents': 7900,
             'method': 'carte',
-            'fee_cents': 136,
+            'fee_cents': feesPending ? null : 136,
             'refunded_cents': 0,
             'document_number': 'PF-2026-0001',
             'document_status': 'issued',
@@ -942,8 +958,9 @@ class _FakeBilling {
         'totals': {
           'collected_cents': 7900,
           'refunded_cents': 0,
-          'fees_cents': 136,
-          'net_cents': 7764,
+          'fees_pending': feesPending,
+          'fees_cents': feesPending ? null : 136,
+          'net_cents': feesPending ? null : 7764,
           'payments': 1,
           'refunds': 0,
           'gifts': 1,

@@ -94,17 +94,18 @@ class _TerrainState extends State<_Terrain> {
       (context.findRenderObject()! as RenderBox).localToGlobal(_zone.center);
 
   /// Un toucher affiche le prénom tout de suite ; un deuxième, juste après et
-  /// au même endroit, ouvre la fiche. Le joueur a pu bouger entre les deux.
+  /// sur le même joueur, ouvre sa fiche même s'il a bougé. On tolère aussi
+  /// le gazon à son ancienne place, sans confondre deux joueurs voisins.
   void _touche(Offset p) {
     final maintenant = DateTime.now();
-    if (_vise case (final qui, final la, final quand)
-        when maintenant.difference(quand) < const Duration(milliseconds: 400) &&
-            (p - la).distance < 40) {
+    final qui = _pelouse.joueur(p);
+    if (_vise case (final avant, final la, final quand)
+        when maintenant.difference(quand) < const Duration(milliseconds: 550) &&
+            (qui == avant || (qui == null && (p - la).distance < 40))) {
       _vise = null;
-      widget.surJoueur?.call(qui);
+      widget.surJoueur?.call(avant);
       return;
     }
-    final qui = _pelouse.joueur(p);
     _vise = qui == null ? null : (qui, p, maintenant);
     if (!_pelouse.touche(p)) widget.surTouche?.call();
   }

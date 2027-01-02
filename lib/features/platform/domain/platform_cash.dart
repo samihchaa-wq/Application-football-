@@ -28,6 +28,7 @@ class PlatformLedgerEntry {
     this.reference,
     this.label,
     this.feeCents = 0,
+    this.feePending = false,
     this.refundedCents = 0,
     this.receiptUrl,
     this.documentNumber,
@@ -47,6 +48,9 @@ class PlatformLedgerEntry {
         reference: json['reference'] as String?,
         label: json['label'] as String?,
         feeCents: (json['fee_cents'] as num?)?.toInt() ?? 0,
+        feePending: json['kind'] == 'payment' &&
+            json['method'] == 'carte' &&
+            json['fee_cents'] == null,
         refundedCents: (json['refunded_cents'] as num?)?.toInt() ?? 0,
         receiptUrl: json['receipt_url'] as String?,
         documentNumber: json['document_number'] as String?,
@@ -69,6 +73,7 @@ class PlatformLedgerEntry {
   /// Note du paiement, motif du remboursement ou de la période offerte.
   final String? label;
   final int feeCents;
+  final bool feePending;
   final int refundedCents;
   final String? receiptUrl;
 
@@ -89,6 +94,7 @@ class PlatformLedgerTotals {
     this.collectedCents = 0,
     this.refundedCents = 0,
     this.feesCents = 0,
+    this.feesPending = false,
     this.netCents = 0,
     this.payments = 0,
     this.refunds = 0,
@@ -103,6 +109,7 @@ class PlatformLedgerTotals {
       collectedCents: value('collected_cents'),
       refundedCents: value('refunded_cents'),
       feesCents: value('fees_cents'),
+      feesPending: json['fees_pending'] == true,
       netCents: value('net_cents'),
       payments: value('payments'),
       refunds: value('refunds'),
@@ -119,6 +126,7 @@ class PlatformLedgerTotals {
   final int collectedCents;
   final int refundedCents;
   final int feesCents;
+  final bool feesPending;
   final int netCents;
   final int payments;
   final int refunds;
@@ -157,6 +165,9 @@ class PlatformLedger {
   final DateTime to;
   final List<PlatformLedgerEntry> entries;
   final PlatformLedgerTotals totals;
+
+  bool get feesPending =>
+      totals.feesPending || entries.any((e) => e.feePending);
 }
 
 /// Période affichée dans la Caisse : un mois ou une année civile.
@@ -228,6 +239,15 @@ const _monthNames = [
 String ledgerToCsv(PlatformLedger ledger) {
   final cell = csvCell;
   const euros = _csvEuros;
+  const pending = 'En attente';
+
+  String fee(PlatformLedgerEntry entry) {
+    if (entry.feePending) return pending;
+    if (entry.kind == LedgerKind.payment && entry.method == 'carte') {
+      return euros(entry.feeCents);
+    }
+    return entry.feeCents == 0 ? '' : euros(entry.feeCents);
+  }
 
   final rows = <String>[
     [
@@ -254,8 +274,8 @@ String ledgerToCsv(PlatformLedger ledger) {
         euros(entry.amountCents),
         entry.methodLabel,
         entry.reference ?? '',
-        entry.feeCents == 0 ? '' : euros(entry.feeCents),
-        euros(entry.amountCents - entry.feeCents),
+        fee(entry),
+        entry.feePending ? pending : euros(entry.amountCents - entry.feeCents),
         entry.documentNumber ?? '',
         [
           if (entry.label != null) entry.label!,
@@ -270,8 +290,8 @@ String ledgerToCsv(PlatformLedger ledger) {
       euros(ledger.totals.collectedCents),
       'encaissé',
       '',
-      euros(ledger.totals.feesCents),
-      euros(ledger.totals.netCents),
+      ledger.feesPending ? pending : euros(ledger.totals.feesCents),
+      ledger.feesPending ? pending : euros(ledger.totals.netCents),
       '',
       'Remboursé : ${euros(ledger.totals.refundedCents)} €',
     ].map(cell).join(';'),
