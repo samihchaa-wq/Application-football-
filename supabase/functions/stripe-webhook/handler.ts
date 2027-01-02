@@ -363,6 +363,16 @@ async function handleRefund(
       error: `Remboursement non enregistré : ${error.message ?? "erreur"}`,
     };
   }
+  // L'alerte de la base ne vaut pas enregistrement du remboursement.
+  // Sa notification peut précéder le rattachement du paiement. Une nouvelle
+  // livraison reprendra le même identifiant, dédoublonné par la base.
+  if (data?.matched === false) {
+    return {
+      status: 503,
+      body: { error: "Payment not matched yet" },
+      error: "Remboursement confirmé en attente du paiement correspondant.",
+    };
+  }
   return { status: 200, body: { received: true, result: data } };
 }
 
