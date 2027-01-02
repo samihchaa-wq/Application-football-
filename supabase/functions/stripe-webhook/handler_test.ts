@@ -25,6 +25,7 @@ function fixture(
     ),
 ) {
   const calls: unknown[] = [];
+  const refundResults: Record<string, boolean>[] = [];
   const handler = createStripeWebhookHandler({
     fetch: ((url: string) => {
       calls.push({ stripeApi: url });
@@ -40,7 +41,8 @@ function fixture(
           : typeof rpcError === "function"
           ? rpcError(name)
           : rpcError;
-        return Promise.resolve({ data: { already_recorded: false }, error });
+        const result = name === "stripe_record_refund" ? refundResults.shift() : undefined;
+        return Promise.resolve({ data: result ?? { already_recorded: false }, error });
       },
     })) as any,
     getEnv: (name) =>
@@ -52,7 +54,7 @@ function fixture(
       })[name],
     nowSeconds: () => NOW,
   });
-  return { handler, calls };
+  return { handler, calls, refundResults };
 }
 
 async function signedRequest(
@@ -199,6 +201,32 @@ Deno.test("un remboursement Stripe est enregistré", async () => {
       p_reason: "Demande du client",
     },
   });
+});
+
+Deno.test("remboursement avant le paiement : redemander la livraison puis accepter le doublon", async () => {
+  const { handler, calls, refundResults } = fixture();
+  refundResults.push({ matched: false }, { already_recorded: false }, { already_recorded: true });
+  const event = {
+    id: "evt_early_refund",
+    livemode: false,
+    type: "refund.created",
+    data: {
+      object: { id: "re_early", amount: 2000, payment_intent: "pi_1", status: "succeeded" },
+    },
+  };
+  for (const status of [503, 200, 200]) {
+    const response = await handler(await signedRequest(event));
+    assertEquals(response.status, status);
+  }
+  const records = calls as { name: string; args: Record<string, unknown> }[];
+  assertEquals(
+    records.filter((c) => c.name === "stripe_record_refund").map((c) => c.args.p_refund_id),
+    ["re_early", "re_early", "re_early"],
+  );
+  assertEquals(
+    records.filter((c) => c.name === "stripe_log_event").map((c) => c.args.p_ok),
+    [false, true, true],
+  );
 });
 
 Deno.test("confirmé plus tard, un remboursement garde le motif saisi", async () => {
