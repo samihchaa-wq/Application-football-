@@ -266,6 +266,31 @@ select is(
   'et il laisse le réglage de composition intact'
 );
 
+-- Trois actions indépendantes sur le même profil. Les appels suivants
+-- ne disposent pas du résultat du précédent.
+select ok(public.update_my_notification_preferences(false, null, null, null),
+          'couper le rappel seul');
+select ok(public.update_my_notification_preferences(null, false, null, null),
+          'couper le vote seul');
+select ok(public.update_my_notification_preferences(null, null, null, true),
+          'réactiver la composition seule');
+
+select is(
+  public.get_my_profile() ->> 'notify_prediction_reminders',
+  'false',
+  'le rappel reste coupé'
+);
+select is(
+  public.get_my_profile() ->> 'notify_motm_vote',
+  'false',
+  'le vote reste coupé'
+);
+select is(
+  public.get_my_profile() ->> 'notify_composition',
+  'true',
+  'la composition seule est réactivée'
+);
+
 reset role;
 select * from finish();
 rollback;

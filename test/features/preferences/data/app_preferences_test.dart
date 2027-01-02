@@ -37,4 +37,24 @@ void main() {
     expect(preferences.motmVoteNotifications, isTrue);
     expect(preferences.predictionNotifications, isTrue);
   });
+
+  test('une cloche ne renvoie jamais les anciens choix des autres', () {
+    const keys = {
+      NotificationChoice.prediction: 'p_notify_prediction',
+      NotificationChoice.vote: 'p_notify_motm_vote',
+      NotificationChoice.composition: 'p_notify_composition',
+    };
+    for (final choice in NotificationChoice.values) {
+      for (final enabled in [false, true]) {
+        final args = choice.params(enabled);
+        expect(
+          args.keys,
+          unorderedEquals([...keys.values, 'p_notify_convocation']),
+        );
+        for (final key in args.keys) {
+          expect(args[key], key == keys[choice] ? enabled : null);
+        }
+      }
+    }
+  });
 }

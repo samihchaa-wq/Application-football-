@@ -138,7 +138,8 @@ class _OptionalNotificationsCard extends ConsumerWidget {
                   onChanged: (v) => _update(
                     context,
                     ref,
-                    p.copyWith(predictionNotifications: v),
+                    NotificationChoice.prediction,
+                    v,
                   ),
                 ),
               if (motmEnabled)
@@ -148,7 +149,8 @@ class _OptionalNotificationsCard extends ConsumerWidget {
                   onChanged: (v) => _update(
                     context,
                     ref,
-                    p.copyWith(motmVoteNotifications: v),
+                    NotificationChoice.vote,
+                    v,
                   ),
                 ),
               _BellToggleTile(
@@ -157,7 +159,8 @@ class _OptionalNotificationsCard extends ConsumerWidget {
                 onChanged: (v) => _update(
                   context,
                   ref,
-                  p.copyWith(compositionNotifications: v),
+                  NotificationChoice.composition,
+                  v,
                 ),
               ),
               if (badgesEnabled)
@@ -180,10 +183,12 @@ class _OptionalNotificationsCard extends ConsumerWidget {
   Future<void> _update(
     BuildContext context,
     WidgetRef ref,
-    AppPreferences preferences,
+    NotificationChoice choice,
+    bool enabled,
   ) async {
     try {
-      await ref.read(preferencesRepositoryProvider).update(preferences);
+      await ref.read(preferencesRepositoryProvider).update(choice, enabled);
+      if (!context.mounted) return;
       ref.invalidate(appPreferencesProvider);
     } catch (_) {
       if (context.mounted) {
