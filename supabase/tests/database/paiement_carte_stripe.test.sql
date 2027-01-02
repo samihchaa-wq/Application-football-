@@ -94,6 +94,34 @@ select ok(
   'l’heure de création est fournie pour l’expiration de la page'
 );
 
+select is(
+  (select (payload ->> 'expires_at_epoch')::bigint - (payload ->> 'created_at_epoch')::bigint
+   from checkouts where label = 'payeur'), 1920::bigint,
+  'la durée est fournie à la page de paiement'
+);
+select is(public.admin_get_club_subscription() ->> 'last_paid_checkout_id', null::text,
+  'une préparation seule ne confirme rien');
+
+-- Déplacer uniquement les horodatages des fixtures de cette transaction.
+update private.card_checkouts set created_at = now() - interval '31 minutes'
+where id = (select (payload ->> 'checkout_id')::uuid from checkouts where label = 'payeur');
+select is(public.admin_prepare_card_payment() ->> 'checkout_id',
+  (select payload ->> 'checkout_id' from checkouts where label = 'payeur'),
+  'une page encore valable conserve sa référence');
+update public.club_subscriptions set base_price_cents = 8400
+where club_id = (select id from test_clubs where label = 'payeur');
+select throws_ok($$select public.admin_prepare_card_payment()$$, '22023', null,
+  'un nouveau tarif attend la fin de la page en cours');
+update public.club_subscriptions set base_price_cents = 7900
+where club_id = (select id from test_clubs where label = 'payeur');
+update private.card_checkouts set created_at = now() - interval '32 minutes'
+where id = (select (payload ->> 'checkout_id')::uuid from checkouts where label = 'payeur');
+update checkouts set label = 'expire' where label = 'payeur';
+insert into checkouts select 'payeur', public.admin_prepare_card_payment();
+select isnt((select payload ->> 'checkout_id' from checkouts where label = 'payeur'),
+  (select payload ->> 'checkout_id' from checkouts where label = 'expire'),
+  'la page expirée est remplacée');
+
 -- Un autre admin connecté ne peut pas confirmer ; le serveur oui.
 select pg_temp.act_as('7a000000-0000-0000-0000-000000000004');
 select throws_ok(
@@ -136,6 +164,18 @@ select is(
    where club_id = (select id from test_clubs where label = 'payeur') and payment_method = 'carte'),
   1, 'une facture (émise ou en attente) suit le paiement par carte'
 );
+
+select pg_temp.act_as('7a000000-0000-0000-0000-000000000002');
+set local role authenticated;
+select is(public.admin_get_club_subscription() ->> 'last_paid_checkout_id',
+  (select payload ->> 'checkout_id' from checkouts where label = 'payeur'),
+  'le club retrouve sa référence confirmée');
+reset role;
+select pg_temp.act_as('7a000000-0000-0000-0000-000000000004');
+set local role authenticated;
+select is(public.admin_get_club_subscription() ->> 'last_paid_checkout_id', null::text,
+  'un autre club ne reçoit pas cette référence');
+reset role;
 
 -- Club suspendu pour impayé : son admin peut payer pour rouvrir.
 update public.club_subscriptions

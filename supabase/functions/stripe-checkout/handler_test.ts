@@ -85,13 +85,34 @@ Deno.test("ouvre une session Stripe du montant calculé par la base", async () =
   assertEquals(stripe.body.client_reference_id, "c-1");
   assertEquals(
     stripe.body.success_url,
-    "https://app.example.test/#/admin/abonnement?paiement=merci",
+    "https://app.example.test/#/admin/abonnement?paiement=merci&operation=c-1",
   );
   assertEquals((events[1] as { idempotency: string }).idempotency, "checkout-c-1");
   // La page expire 32 min après la création du paiement.
   assertEquals(stripe.body.expires_at, String(1_800_000_000 + 32 * 60));
   assertEquals(stripe.body["allowed_payment_method_types[0]"], "card");
   assertEquals(stripe.body["adaptive_pricing[enabled]"], "false");
+});
+
+Deno.test("la base fournit la même échéance et la référence de retour", async () => {
+  const { handler, events } = fixture({
+    rpc: {
+      data: {
+        checkout_id: "c-2",
+        club_id: "club-1",
+        club_name: "FC Tests",
+        amount_cents: 7900,
+        created_at_epoch: 1_800_000_000,
+        expires_at_epoch: 1_800_002_000,
+      },
+      error: null,
+    },
+  });
+  assertEquals((await handler(request())).status, 200);
+  const { body } = events[1] as { body: Record<string, string> };
+  assertEquals(body.expires_at, "1800002000");
+  assertEquals(body.success_url, "https://app.example.test/#/admin/abonnement?paiement=merci&operation=c-2");
+  assertEquals(body.client_reference_id, "c-2");
 });
 
 Deno.test("deux appels pour le même paiement envoient des paramètres identiques", async () => {

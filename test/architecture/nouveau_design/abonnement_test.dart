@@ -258,7 +258,7 @@ void main() {
 
     // Le bouton « Actualiser » n'épaissit pas le message.
     await ouvre(t, _cas['merci'], 2400);
-    final mot = find.textContaining('Paiement reçu. L’abonnement');
+    final mot = find.textContaining('Paiement à vérifier');
     if (MediaQuery.textScalerOf(t.element(mot)).scale(10) == 10) {
       expect(
         t.getSize(find.byKey(const Key('club-payment-return'))).height,
